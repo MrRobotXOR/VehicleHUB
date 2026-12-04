@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply font-sans text-neutral-900 bg-white antialiased;
+    min-height: 100dvh;
+  }
+
+  img,
+  video {
+    @apply max-w-full;
+  }
+}
+
+@layer components {
+  /* ── Buttons ──────────────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium text-sm leading-none
+           px-4 py-2.5 rounded transition-colors duration-150 cursor-pointer
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+           disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap;
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-600;
+  }
+
+  .btn-secondary {
+    @apply btn bg-white text-neutral-800 border border-neutral-300 hover:bg-neutral-50 focus-visible:ring-neutral-400;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-neutral-700 hover:bg-neutral-100 focus-visible:ring-neutral-400;
+  }
+
+  .btn-danger {
+    @apply btn bg-danger text-white hover:bg-red-700 focus-visible:ring-danger;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+
+  /* ── Form controls ────────────────────────────────────────── */
+  .input {
+    @apply block w-full px-3 py-2.5 text-sm text-neutral-900 bg-white
+           border border-neutral-300 rounded placeholder:text-neutral-400
+           focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent
+           disabled:bg-neutral-100 disabled:cursor-not-allowed;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-neutral-700 mb-1;
+  }
+
+  .form-error {
+    @apply text-xs text-danger mt-1;
+  }
+
+  /* ── Cards ────────────────────────────────────────────────── */
+  .card {
+    @apply bg-white border border-neutral-200 rounded-lg shadow-card;
+  }
+
+  /* ── Badge ────────────────────────────────────────────────── */
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium;
+  }
+
+  .badge-success { @apply badge bg-green-100 text-green-800; }
+  .badge-warning { @apply badge bg-amber-100 text-amber-800; }
+  .badge-danger  { @apply badge bg-red-100 text-red-700; }
+  .badge-info    { @apply badge bg-sky-100 text-sky-800; }
+  .badge-neutral { @apply badge bg-neutral-100 text-neutral-700; }
+
+  /* ── Page shell ───────────────────────────────────────────── */
+  .page-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .section {
+    @apply py-12 md:py-16;
+  }
+
+  /* ── Section headings ─────────────────────────────────────── */
+  .section-label {
+    @apply text-brand-600 text-xs font-semibold uppercase tracking-widest block mb-2;
+  }
+
+  .section-title {
+    @apply text-2xl md:text-3xl font-bold text-neutral-900 leading-snug;
+  }
+
+  .section-subtitle {
+    @apply text-neutral-500 text-base mt-3 max-w-xl leading-relaxed;
+  }
+
+  /* ── Vehicle card ─────────────────────────────────────────── */
+  .vehicle-card {
+    @apply card overflow-hidden flex flex-col transition-shadow duration-200 hover:shadow-card-hover;
+  }
+
+  .vehicle-card-img {
+    @apply w-full object-cover bg-neutral-100;
+    aspect-ratio: 3 / 2;
+  }
+
+  /* ── Category chip ────────────────────────────────────────── */
+  .category-chip {
+    @apply flex flex-col items-center gap-2 p-4 rounded-lg border border-neutral-200
+           bg-white hover:border-brand-300 hover:bg-brand-50 cursor-pointer
+           transition-colors duration-150 text-center;
+  }
+
+  /* ── Page header band ─────────────────────────────────────── */
+  .page-header {
+    @apply bg-white border-b border-neutral-200;
+  }
+
+  /* ── Filter drawer overlay ────────────────────────────────── */
+  .filter-overlay {
+    @apply fixed inset-0 z-50 bg-neutral-950/50;
+  }
+}
