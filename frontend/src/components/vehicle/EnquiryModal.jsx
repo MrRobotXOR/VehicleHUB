@@ -89,8 +89,6 @@ const EnquiryModal = ({ vehicle, isOpen, onClose }) => {
     }
   };
 
-  const { brand, model, variant, year, listingType } = vehicle || {};
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"

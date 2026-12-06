@@ -116,7 +116,7 @@ const getPublicListingById = async (listingId) => {
     throw err;
   }
 
-  return listing.toObject({ virtuals: true });
+  return listing.toAPIObject();
 };
 
 module.exports = {

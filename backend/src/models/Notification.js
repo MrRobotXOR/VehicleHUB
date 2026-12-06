@@ -7,6 +7,18 @@ const NOTIFICATION_TYPES = [
   'admin_message_to_customer',
   'admin_message_to_owner',
   'internal_note',
+  'rental_request_created',
+  'rental_request_submitted',
+  'rental_request_approved',
+  'rental_request_rejected',
+  'rental_request_conflict',
+  'rental_request_completed',
+  'rental_request_cancelled',
+  'rental_request_accepted_by_owner',
+  'rental_request_rejected_by_owner',
+  'rental_request_changes_requested',
+  'rental_request_admin_message',
+  'rental_request_confirmed',
 ];
 
 const notificationSchema = new mongoose.Schema(
@@ -38,6 +50,11 @@ const notificationSchema = new mongoose.Schema(
       ref:      'Enquiry',
       index:    true,
     },
+    relatedRentalRequest: {
+      type:     mongoose.Schema.Types.ObjectId,
+      ref:      'RentalRequest',
+      index:    true,
+    },
     read: {
       type:    Boolean,
       default: false,
@@ -50,10 +67,11 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ recipient: 1, read: 1, createdAt: -1 });
 notificationSchema.index({ recipient: 1, createdAt: -1 });
+notificationSchema.index({ relatedRentalRequest: 1, createdAt: -1 });
 
-/* ── toObject for API responses ───────────────────────────────────────────── */
-notificationSchema.methods.toObject = function () {
-  const obj = this.toObject({ virtuals: true });
+/* ── toAPIObject for API responses ─────────────────────────────────────────── */
+notificationSchema.methods.toAPIObject = function () {
+  const obj = this.toObject({ virtuals: true, suppressWarning: true });
   obj.id = obj._id.toString();
   delete obj._id;
   return obj;

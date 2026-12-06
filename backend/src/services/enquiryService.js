@@ -60,7 +60,7 @@ const createEnquiry = async (customerData, vehicleId, customerUserId) => {
     });
   }
 
-  return enquiry.toObject();
+  return enquiry.toAPIObject();
 };
 
 /**
@@ -261,7 +261,7 @@ const updateStatus = async (enquiryId, newStatus, adminId) => {
     });
   }
 
-  return enquiry.toObject();
+  return enquiry.toAPIObject();
 };
 
 /**
@@ -281,7 +281,7 @@ const updatePriority = async (enquiryId, priority, adminId) => {
   
   await enquiry.save();
 
-  return enquiry.toObject();
+  return enquiry.toAPIObject();
 };
 
 /**
@@ -309,7 +309,7 @@ const assignToAdmin = async (enquiryId, adminId, currentAdminId) => {
   
   await enquiry.save();
 
-  return enquiry.toObject();
+  return enquiry.toAPIObject();
 };
 
 /**
@@ -348,7 +348,7 @@ const addMessage = async (enquiryId, senderId, recipientType, content, channel) 
     });
   }
 
-  return enquiry.toObject();
+  return enquiry.toAPIObject();
 };
 
 /**
@@ -368,7 +368,7 @@ const addInternalNote = async (enquiryId, adminId, note) => {
   
   await enquiry.save();
 
-  return enquiry.toObject();
+  return enquiry.toAPIObject();
 };
 
 /**

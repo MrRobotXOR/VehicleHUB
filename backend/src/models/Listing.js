@@ -27,6 +27,25 @@ const locationSchema = new mongoose.Schema(
     pinCode:    { type: String, trim: true, default: '' },
     // display is the only field exposed publicly (never full address)
     display:    { type: String, trim: true, default: '' },
+    // GeoJSON Point for geospatial queries (optional - for advanced nearby search)
+    coordinates: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point'
+      },
+      coordinates: {
+        type: [Number],
+        validate: {
+          validator: (coords) => {
+            return Array.isArray(coords) && coords.length === 2 &&
+                   coords[0] >= -180 && coords[0] <= 180 && // longitude
+                   coords[1] >= -90 && coords[1] <= 90;     // latitude
+          },
+          message: 'Coordinates must be [longitude, latitude] in valid ranges'
+        }
+      }
+    }
   },
   { _id: false }
 );
@@ -168,6 +187,13 @@ const listingSchema = new mongoose.Schema(
       type:    Date,
       default: null,
     },
+    blockedDates: {
+      type:    [{
+        startDate: { type: Date, required: true },
+        endDate: { type: Date, required: true },
+      }],
+      default: [],
+    },
     driveType: {
       type:    String,
       enum:    ['Self-Drive', 'With Driver', 'Both', ''],
@@ -242,6 +268,22 @@ const listingSchema = new mongoose.Schema(
 listingSchema.index({ owner: 1, status: 1 });
 listingSchema.index({ listingType: 1, status: 1, category: 1 });
 
+/* ── Search indexes ──────────────────────────────────────────────────────── */
+// Text search index for keyword search on brand, model, description
+listingSchema.index({ brand: 'text', model: 'text', variant: 'text', description: 'text' });
+
+// Geospatial index for location-based search
+listingSchema.index({ 'location.state': 1, 'location.city': 1, 'location.pinCode': 1 });
+
+// Geospatial 2dsphere index for distance-based search (requires GeoJSON coordinates)
+listingSchema.index({ 'location.coordinates': '2dsphere' });
+
+// Rental-specific index
+listingSchema.index({ listingType: 'rent', status: 1, rentalPrice: 1, 'location.city': 1 });
+
+// Sale-specific index
+listingSchema.index({ listingType: 'sale', status: 1, sellingPrice: 1, 'location.state': 1 });
+
 /* ── Virtual: primaryImageUrl ───────────────────────────────────────────── */
 listingSchema.virtual('primaryImageUrl').get(function () {
   if (!this.images || !this.images.length) return '';
@@ -251,7 +293,36 @@ listingSchema.virtual('primaryImageUrl').get(function () {
 
 /* ── toPublicObject — strips sensitive fields for public API responses ───── */
 listingSchema.methods.toPublicObject = function () {
-  const obj = this.toObject();
+  const obj = this.toObject({ 
+    virtuals: true,
+    transform: (doc, ret) => {
+      if (ret._id) {
+        ret._id = ret._id.toString();
+        ret.id = ret._id;
+      }
+      return ret;
+    }
+  });
+  delete obj.registrationNumber;
+  // Strip internal publicIds from image objects
+  if (obj.images) {
+    obj.images = obj.images.map(({ url, isPrimary }) => ({ url, isPrimary }));
+  }
+  return obj;
+};
+
+/* ── toAPIObject — for backward compatibility with rental requests ─────────── */
+listingSchema.methods.toAPIObject = function () {
+  const obj = this.toObject({ 
+    virtuals: true,
+    transform: (doc, ret) => {
+      if (ret._id) {
+        ret._id = ret._id.toString();
+        ret.id = ret._id;
+      }
+      return ret;
+    }
+  });
   delete obj.registrationNumber;
   // Strip internal publicIds from image objects
   if (obj.images) {

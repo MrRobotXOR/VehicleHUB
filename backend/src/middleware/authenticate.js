@@ -39,8 +39,13 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // 4. Attach safe user object to request
-    req.user = user.toSafeObject();
+    // 4. Attach safe user object and role context to request
+    const userSafe = user.toSafeObject();
+    req.user = userSafe;
+    req.customerId = userSafe.id;
+    req.ownerId = userSafe.id;
+    req.adminId = userSafe.id;
+    req.userRole = userSafe.role;
     next();
   } catch (err) {
     next(err);

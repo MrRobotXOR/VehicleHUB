@@ -29,6 +29,9 @@ import EditListingPage    from '@/pages/dashboard/EditListingPage';
 import EnquiriesPage      from '@/pages/dashboard/EnquiriesPage';
 import MyEnquiriesPage    from '@/pages/dashboard/MyEnquiriesPage';
 import OwnerEnquiriesPage from '@/pages/dashboard/OwnerEnquiriesPage';
+import RentalRequestsPage from '@/pages/dashboard/RentalRequestsPage';
+import MyRentalRequestsPage from '@/pages/dashboard/MyRentalRequestsPage';
+import AvailabilityCalendarPage from '@/pages/dashboard/AvailabilityCalendarPage';
 
 /* Admin pages (use DashboardLayout) */
 import AdminOverviewPage  from '@/pages/admin/AdminOverviewPage';
@@ -38,8 +41,10 @@ import AllListingsPage  from '@/pages/admin/AllListingsPage';
 import UsersPage  from '@/pages/admin/UsersPage';
 import ListingDetailsPage  from '@/pages/admin/ListingDetailsPage';
 import SettingsPage  from '@/pages/admin/SettingsPage';
-import EnquiriesPage  from '@/pages/admin/EnquiriesPage';
+import AdminEnquiriesPage  from '@/pages/admin/EnquiriesPage';
 import AdminEnquiryInboxPage  from '@/pages/admin/AdminEnquiryInboxPage';
+import AdminEnquiryDetailPage  from '@/pages/admin/AdminEnquiryDetailPage';
+import AdminRentalRequestsPage from '@/pages/admin/AdminRentalRequestsPage';
 
 /* 404 */
 import NotFoundPage       from '@/pages/NotFoundPage';
@@ -92,6 +97,9 @@ const router = createBrowserRouter([
       { path: 'enquiries',                   element: <EnquiriesPage />   },
       { path: 'my-enquiries',                element: <MyEnquiriesPage /> },
       { path: 'owner-enquiries',             element: <OwnerEnquiriesPage /> },
+      { path: 'rental-requests',             element: <RentalRequestsPage /> },
+      { path: 'my-rental-requests',          element: <MyRentalRequestsPage /> },
+      { path: 'availability-calendar',       element: <AvailabilityCalendarPage /> },
       
       /* Admin routes (protected by ProtectedAdminRoute component) */
       {
@@ -108,6 +116,7 @@ const router = createBrowserRouter([
           { path: 'enquiries/:id',             element: <AdminEnquiryDetailPage /> },
           { path: 'settings',                  element: <SettingsPage /> },
           { path: 'enquiries',                 element: <EnquiriesPage /> },
+          { path: 'rental-requests',           element: <AdminRentalRequestsPage /> },
         ],
       },
     ],

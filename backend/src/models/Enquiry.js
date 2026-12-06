@@ -209,8 +209,8 @@ enquirySchema.methods.addMessage = function (sender, recipientType, content, cha
   this.lastMessageAt = new Date();
 };
 
-/* ── toObject for API responses ───────────────────────────────────────────── */
-enquirySchema.methods.toObject = function () {
+/* ── toAPIObject for API responses ─────────────────────────────────────────── */
+enquirySchema.methods.toAPIObject = function () {
   const obj = this.toObject({ virtuals: true });
   obj.id = obj._id.toString();
   delete obj._id;

@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft, MapPin, Calendar, Tag,
   Fuel, Settings2, Gauge, MessageSquare,
-  Share2, Info,
+  Share2, Info, Lock,
 } from 'lucide-react';
 
 import { getListingById, ALL_LISTINGS } from '@/data/listings';
+import { getListingById as getPublicListingById } from '@/services/publicListingService';
 import ImageGallery    from '@/components/vehicle/ImageGallery';
 import SpecTable       from '@/components/vehicle/SpecTable';
 import RentalTermsCard from '@/components/vehicle/RentalTermsCard';
 import EnquiryModal    from '@/components/vehicle/EnquiryModal';
+import RentalRequestModal from '@/components/vehicle/RentalRequestModal';
 import VehicleCard     from '@/components/ui/VehicleCard';
+import Spinner         from '@/components/ui/Spinner';
 
 const formatPrice = (amount, currency = 'USD') =>
   new Intl.NumberFormat('en-US', {
@@ -28,8 +31,34 @@ const MetaChip = ({ icon: Icon, label, value }) => (
 
 const VehicleDetailPage = () => {
   const { id } = useParams();
-  const vehicle = getListingById(id);
+  const [vehicle, setVehicle] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [rentalRequestOpen, setRentalRequestOpen] = useState(false);
+
+  // Try to fetch real listing from API, fall back to mock data
+  useEffect(() => {
+    const fetchListing = async () => {
+      try {
+        const response = await getPublicListingById(id);
+        if (response.success) {
+          setVehicle(response.data);
+        } else {
+          // Fallback to mock data if API fails
+          setVehicle(getListingById(id));
+        }
+      } catch (error) {
+        console.error('Failed to fetch listing from API, using mock data:', error);
+        setVehicle(getListingById(id));
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchListing();
+    }
+  }, [id]);
 
   /* ── Not found ── */
   if (!vehicle) {
@@ -46,6 +75,15 @@ const VehicleDetailPage = () => {
             <Link to="/rent" className="btn-secondary btn-sm">Browse Rentals</Link>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  /* ── Loading state ── */
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Spinner size="lg" />
       </div>
     );
   }
@@ -187,14 +225,14 @@ const VehicleDetailPage = () => {
                   </div>
                 )}
 
-                {/* Enquiry CTA (rent) */}
+                {/* Rental request CTA */}
                 {isRent && (
                   <button
-                    onClick={() => setEnquiryOpen(true)}
+                    onClick={() => setRentalRequestOpen(true)}
                     className="btn-primary w-full btn-lg gap-2"
                   >
-                    <MessageSquare className="h-4 w-4" />
-                    I'm Interested — Contact VehicleHub
+                    <Calendar className="h-4 w-4" />
+                    Request Rental
                   </button>
                 )}
 
@@ -257,6 +295,13 @@ const VehicleDetailPage = () => {
         vehicle={vehicle}
         isOpen={enquiryOpen}
         onClose={() => setEnquiryOpen(false)}
+      />
+      
+      {/* Rental request modal */}
+      <RentalRequestModal
+        vehicle={vehicle}
+        isOpen={rentalRequestOpen}
+        onClose={() => setRentalRequestOpen(false)}
       />
     </>
   );

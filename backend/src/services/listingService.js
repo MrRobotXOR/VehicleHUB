@@ -157,7 +157,7 @@ const getMyListingById = async (ownerId, listingId) => {
   }
 
   // Include registrationNumber for the owner viewing their own listing
-  return listing.toObject({ virtuals: true });
+  return listing.toAPIObject();
 };
 
 /**

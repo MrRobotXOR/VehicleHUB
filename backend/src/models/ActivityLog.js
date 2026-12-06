@@ -46,9 +46,9 @@ activitySchema.index({ admin: 1, createdAt: -1 });
 activitySchema.index({ targetType: 1, targetId: 1 });
 activitySchema.index({ createdAt: -1 });
 
-/* ── toObject — adds id field for easier frontend consumption ────────────── */
-activitySchema.methods.toObject = function () {
-  const obj = this.toObject({ virtuals: true });
+/* ── toAPIObject for API responses ─────────────────────────────────────────── */
+activitySchema.methods.toAPIObject = function () {
+  const obj = this.toObject({ virtuals: true, suppressWarning: true });
   obj.id = obj._id.toString();
   delete obj._id;
   return obj;

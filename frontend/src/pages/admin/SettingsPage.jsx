@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Shield, Bell, Globe, Security, ChevronRight } from 'lucide-react';
+import { Shield, Bell, Globe, ShieldCheck, ChevronRight } from 'lucide-react';
 
 const SettingsPage = () => {
   const [settings, setSettings] = useState({

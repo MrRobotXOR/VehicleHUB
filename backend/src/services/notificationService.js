@@ -3,9 +3,10 @@ const Notification = require('../models/Notification');
 /**
  * Get notifications for a user.
  */
-const getNotifications = async (userId, { page = 1, limit = 20, read } = {}) => {
+const getNotifications = async (userId, { page = 1, limit = 20, read, type } = {}) => {
   const filter = { recipient: userId };
   if (read !== undefined) filter.read = read === 'true' || read === true;
+  if (type && type !== 'all') filter.type = type;
 
   const skip  = (page - 1) * limit;
   const total = await Notification.countDocuments(filter);
@@ -15,6 +16,7 @@ const getNotifications = async (userId, { page = 1, limit = 20, read } = {}) => 
     .skip(skip)
     .limit(limit)
     .populate('relatedEnquiry', '_id status enquiryType')
+    .populate('relatedRentalRequest', '_id listing status startDate endDate')
     .lean();
 
   const notifications = docs.map(({ recipient, ...rest }) => rest);
@@ -45,7 +47,7 @@ const markAsRead = async (notificationId) => {
   notification.read = true;
   await notification.save();
 
-  return notification.toObject();
+  return notification.toAPIObject();
 };
 
 /**

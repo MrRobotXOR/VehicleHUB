@@ -1,9 +1,9 @@
 const express = require('express');
 const {
-  getAllUsers,
-  getUserDetails,
-  suspendUser,
-  reactivateUser,
+  getAll,
+  getById,
+  suspend,
+  reactivate,
 } = require('../../controllers/userAdminController');
 const { protect, requireAdmin } = require('../../middleware/authenticate');
 
@@ -14,15 +14,15 @@ router.use(protect);
 router.use(requireAdmin);
 
 // Get all users (paginated)
-router.get('/', getAllUsers);
+router.get('/', getAll);
 
 // Get user details
-router.get('/:id', getUserDetails);
+router.get('/:id', getById);
 
 // Suspend a user
-router.patch('/:id/suspend', suspendUser);
+router.patch('/:id/suspend', suspend);
 
 // Reactivate a user
-router.patch('/:id/reactivate', reactivateUser);
+router.patch('/:id/reactivate', reactivate);
 
 module.exports = router;

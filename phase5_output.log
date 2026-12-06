@@ -1,0 +1,163 @@
+
+╔══════════════════════════════════════════════════════╗
+║   VehicleHub — Phase 5 Permanent Test Suite          ║
+╚══════════════════════════════════════════════════════╝
+  Backend: http://localhost:5000
+  Time:    2026-12-06T14:29:50.740Z
+
+
+── 01 — Auth regression ──────────────────────────────
+  ✓  Register returns 201  [status=201]
+  ✓  Register returns token
+  ✓  Password not in register response
+  ✓  Role assigned as user  [role=user]
+  ✓  Login returns 200  [status=200]
+  ✓  Password not in login response
+  ✓  /auth/me returns 200
+  ✓  /auth/me never returns password
+  ✓  /auth/me without token → 401
+  ✓  Admin login 200  [status=200]
+  ✓  Admin role is admin
+  ✓  Wrong password → 401
+  ✓  Duplicate email → 409
+
+── 02 — Dashboard stats (empty) ──────────────────────
+  ✓  Stats 200  [status=200]
+  ✓  Stats total starts 0  [total=0]
+  ✓  Stats pending starts 0
+  ✓  Stats unauthenticated → 401
+
+── 03 — Create listing validation ────────────────────
+  ✓  Missing listingType → 422  [status=422]
+  ✓  Missing category → 422  [status=422]
+  ✓  Missing sellingPrice for sale → 422  [status=422]
+  ✓  Missing rentalPrice for rent → 422  [status=422]
+  ✓  Year 1950 → 422  [status=422]
+  ✓  Year +5 from now → 422  [status=422]
+  ✓  Create without auth → 401  [status=401]
+
+── 04 — Status injection protection ──────────────────
+  ✗  Create with injected status → 201  [status=500]
+  ✗  Injected status overridden → pending  [got=undefined]
+
+── 05 — Sale listing creation ────────────────────────
+  ✗  Sale listing → 201  [status=500]
+  ✗  Status is pending
+  ✗  Owner set from token
+  ✓  registrationNumber not exposed
+  ✗  sellingPrice correct
+  ✗  location.display saved
+  ✗  images array is empty
+
+── 06 — Rental listing creation ──────────────────────
+  ✗  Rent listing → 201  [status=500]
+  ✗  Rent listing is pending
+  ✗  rentalPrice correct
+  ✗  rentalPriceUnit correct
+
+── 07 — Dashboard stats after creates ────────────────
+  ✗  Total is 3  [total=0]
+  ✗  Pending is 3  [pending=0]
+  ✓  Approved is 0  [approved=0]
+  ✓  Rejected is 0
+
+── 08 — My Listings ──────────────────────────────────
+  ✓  My listings → 200  [status=200]
+  ✗  Total is 3  [total=0]
+  ✓  Returns listings array
+  ✓  No auth → 401
+  ✗  Page 2 of limit 2 → 1 item  [got=0]
+  ✗  totalPages correct
+
+── 09 — Get single listing ───────────────────────────
+  ✗  skipped — no listingId  [test05 failed]
+
+── 10 — Update listing ───────────────────────────────
+  ✗  skipped — no listingId  [test05 failed]
+
+── 11 — Ownership protection ─────────────────────────
+  ✗  skipped — no listingId  [test05 failed]
+
+── 12 — Delete listing ───────────────────────────────
+  ✗  skipped — no listingId  [test05 failed]
+
+── 13 — Filters and search ───────────────────────────
+  ✗  Filter listingType=rent → 1  [total=0]
+  ✗  Filter listingType=sale → 1  [total=0]
+  ✓  Filter status=approved → 0
+  ✗  Filter status=pending → 2  [total=0]
+  ✗  Search q=Honda → 1  [total=0]
+  ✓  Search q=ZZNOMATCH → 0
+
+── 14 — Admin access ─────────────────────────────────
+  ✓  Admin can reach stats endpoint
+  ✓  Admin /me role=admin
+
+── 15 — Image upload (dev-fallback / memory storage) ─
+  ✗  Multipart listing created → 201  [status=500]
+  ✗  Two images stored  [len=undefined]
+  ✗  First image isPrimary
+  ✗  Image url is not empty
+  ✓  publicId not exposed in response
+  ✗  Image url is data: or http (valid)  [url=]
+
+── 16 — Image validation ─────────────────────────────
+  ✓  Invalid file type rejected or listing created without it  [status=422]
+  ✓  Wrong field name → 422  [status=422]
+
+── 17 — Listing with no images ───────────────────────
+  ✗  Listing without images → 201  [status=500]
+  ✗  images array is empty
+  ✗  primaryImageUrl virtual is empty
+
+── 18 — Frontend pages regression ────────────────────
+  ⚠  Vite dev server not detected on ports 5173-5180 — skipping frontend page checks
+     Start frontend with: cd frontend && npm run dev
+  ✓  Frontend server not available (skipped)  [manual verification required]
+
+── 19 — Health and existing API regression ───────────
+  ✓  Health → 200  [status=200]
+  ✓  MongoDB connected
+  ✓  Unknown route → 404
+  ✓  Weak password registration → 422
+  ✓  Role injection ignored → role=user  [role=user]
+
+╔══════════════════════════════════════════════════════╗
+║  Results:  43 passed,  33 failed                      ║
+╚══════════════════════════════════════════════════════╝
+
+FAILED TESTS:
+  ✗  Create with injected status → 201
+  ✗  Injected status overridden → pending
+  ✗  Sale listing → 201
+  ✗  Status is pending
+  ✗  Owner set from token
+  ✗  sellingPrice correct
+  ✗  location.display saved
+  ✗  images array is empty
+  ✗  Rent listing → 201
+  ✗  Rent listing is pending
+  ✗  rentalPrice correct
+  ✗  rentalPriceUnit correct
+  ✗  Total is 3
+  ✗  Pending is 3
+  ✗  Total is 3
+  ✗  Page 2 of limit 2 → 1 item
+  ✗  totalPages correct
+  ✗  skipped — no listingId
+  ✗  skipped — no listingId
+  ✗  skipped — no listingId
+  ✗  skipped — no listingId
+  ✗  Filter listingType=rent → 1
+  ✗  Filter listingType=sale → 1
+  ✗  Filter status=pending → 2
+  ✗  Search q=Honda → 1
+  ✗  Multipart listing created → 201
+  ✗  Two images stored
+  ✗  First image isPrimary
+  ✗  Image url is not empty
+  ✗  Image url is data: or http (valid)
+  ✗  Listing without images → 201
+  ✗  images array is empty
+  ✗  primaryImageUrl virtual is empty
+

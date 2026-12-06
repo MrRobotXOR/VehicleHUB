@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Info, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Info, Loader2, AlertCircle, Map, List } from 'lucide-react';
 
 import { BRANDS, CATEGORIES, FUEL_TYPES } from '@/data/listings';
 import useFilters      from '@/hooks/useFilters';
@@ -8,6 +8,7 @@ import FilterPanel     from '@/components/listings/FilterPanel';
 import ActiveFilters   from '@/components/listings/ActiveFilters';
 import SortBar         from '@/components/listings/SortBar';
 import ListingsGrid    from '@/components/listings/ListingsGrid';
+import MapListView     from '@/components/listings/MapListView';
 import api           from '@/services/api';
 
 // Transform backend response to frontend format
@@ -39,6 +40,7 @@ const transformListing = (listing) => ({
 const RentPage = () => {
   const [searchParams] = useSearchParams();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'map'
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -171,29 +173,53 @@ const RentPage = () => {
           />
 
           <div className="flex-1 min-w-0">
-            <ActiveFilters
-              activeFilterList={activeFilterList}
-              updateFilter={updateFilter}
-              clearFilters={clearFilters}
-            />
+            <div className="flex items-center justify-between mb-4">
+              <ActiveFilters
+                activeFilterList={activeFilterList}
+                updateFilter={updateFilter}
+                clearFilters={clearFilters}
+              />
 
-            <SortBar
-              totalCount={totalCount}
-              sortBy={sortBy}
-              setSortBy={setSortBy}
-              mode="rent"
-              onOpenFilters={() => setMobileFiltersOpen(true)}
-            />
+              {/* View mode toggle */}
+              <div className="flex items-center gap-2 bg-white rounded-lg p-1 border border-neutral-200">
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-brand-600 text-white'
+                      : 'text-neutral-600 hover:bg-neutral-100'
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                  <span className="hidden sm:inline">List</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('map')}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                    viewMode === 'map'
+                      ? 'bg-brand-600 text-white'
+                      : 'text-neutral-600 hover:bg-neutral-100'
+                  }`}
+                >
+                  <Map className="h-4 w-4" />
+                  <span className="hidden sm:inline">Map</span>
+                </button>
+              </div>
+            </div>
 
-            <ListingsGrid
-              listings={paginated}
-              mode="rent"
-              totalCount={totalCount}
-              page={page}
-              totalPages={totalPages}
-              setPage={setPage}
-              onClearFilters={clearFilters}
-            />
+            {viewMode === 'list' ? (
+              <ListingsGrid
+                listings={paginated}
+                mode="rent"
+                totalCount={totalCount}
+                page={page}
+                totalPages={totalPages}
+                setPage={setPage}
+                onClearFilters={clearFilters}
+              />
+            ) : (
+              <MapListView listings={paginated} />
+            )}
           </div>
         </div>
       </div>
