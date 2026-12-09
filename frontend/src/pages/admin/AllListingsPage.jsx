@@ -49,11 +49,9 @@ const AllListingsPage = () => {
 
   const getStatusBadge = (status) => {
     const styles = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      approved: 'bg-green-100 text-green-800',
-      rejected: 'bg-red-100 text-red-800',
-      sold: 'bg-gray-100 text-gray-800',
-      unavailable: 'bg-gray-100 text-gray-800',
+      approved:    'bg-green-100 text-green-800',
+      sold:        'bg-gray-100 text-gray-800',
+      unavailable: 'bg-orange-100 text-orange-800',
     };
     return (
       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status] || 'bg-gray-100 text-gray-800'}`}>
@@ -93,9 +91,7 @@ const AllListingsPage = () => {
                 onChange={(e) => setFilters({ ...filters, status: e.target.value })}
               >
                 <option value="all">All Statuses</option>
-                <option value="pending">Pending</option>
                 <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
                 <option value="sold">Sold</option>
                 <option value="unavailable">Unavailable</option>
               </select>
@@ -193,7 +189,7 @@ const AllListingsPage = () => {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <Link 
-                        to={`/admin/listings/${listing._id}`}
+                        to={`/dashboard/admin/listings/${listing._id}`}
                         className="text-indigo-600 hover:text-indigo-900 mr-3"
                       >
                         View

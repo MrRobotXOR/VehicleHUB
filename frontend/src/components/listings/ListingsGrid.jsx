@@ -9,7 +9,18 @@ const ListingsGrid = ({
   totalPages,
   setPage,
   onClearFilters,
+  loading = false,
 }) => {
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+        {Array.from({ length: 9 }).map((_, i) => (
+          <div key={i} className="rounded-xl bg-neutral-100 animate-pulse h-64" />
+        ))}
+      </div>
+    );
+  }
+
   if (listings.length === 0) {
     return (
       <div className="card p-16 text-center">

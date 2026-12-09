@@ -15,7 +15,7 @@ const createEnquiry = async (customerData, vehicleId, customerUserId) => {
   }
 
   // Check if listing is available for enquiry
-  if (!['pending', 'approved'].includes(vehicle.status)) {
+  if (vehicle.status !== 'approved') {
     const err = new Error('This listing is not available for enquiries');
     err.statusCode = 400;
     throw err;

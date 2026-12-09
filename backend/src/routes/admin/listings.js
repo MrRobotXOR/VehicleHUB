@@ -1,9 +1,8 @@
 const express = require('express');
 const {
+  getAll,
   getPending,
   getApproved,
-  approve,
-  reject,
   getById,
   adminDelete,
   markSold,
@@ -17,6 +16,9 @@ const router = express.Router();
 router.use(protect);
 router.use(requireAdmin);
 
+// Get all listings (any status)
+router.get('/all', getAll);
+
 // Get pending listings
 router.get('/pending', getPending);
 
@@ -26,13 +28,7 @@ router.get('/approved', getApproved);
 // Get full listing details for admin review
 router.get('/:id', getById);
 
-// Approve a listing
-router.patch('/:id/approve', approve);
-
-// Reject a listing
-router.patch('/:id/reject', reject);
-
-// Delete a listing (admin override)
+// Delete a listing (admin override — requires deletionReason in body)
 router.delete('/:id', adminDelete);
 
 // Mark a sale listing as sold

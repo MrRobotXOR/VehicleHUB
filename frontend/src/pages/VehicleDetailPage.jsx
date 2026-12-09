@@ -3,17 +3,15 @@ import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft, MapPin, Calendar, Tag,
   Fuel, Settings2, Gauge, MessageSquare,
-  Share2, Info, Lock,
+  Share2,
 } from 'lucide-react';
 
-import { getListingById, ALL_LISTINGS } from '@/data/listings';
 import { getListingById as getPublicListingById } from '@/services/publicListingService';
 import ImageGallery    from '@/components/vehicle/ImageGallery';
 import SpecTable       from '@/components/vehicle/SpecTable';
 import RentalTermsCard from '@/components/vehicle/RentalTermsCard';
 import EnquiryModal    from '@/components/vehicle/EnquiryModal';
 import RentalRequestModal from '@/components/vehicle/RentalRequestModal';
-import VehicleCard     from '@/components/ui/VehicleCard';
 import Spinner         from '@/components/ui/Spinner';
 
 const formatPrice = (amount, currency = 'USD') =>
@@ -36,20 +34,49 @@ const VehicleDetailPage = () => {
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [rentalRequestOpen, setRentalRequestOpen] = useState(false);
 
-  // Try to fetch real listing from API, fall back to mock data
   useEffect(() => {
     const fetchListing = async () => {
       try {
         const response = await getPublicListingById(id);
-        if (response.success) {
-          setVehicle(response.data);
+        if (response.success && response.data?.listing) {
+          const l = response.data.listing;
+          // Map backend fields to the shape this page expects
+          setVehicle({
+            id:            l._id || l.id,
+            listingType:   l.listingType,
+            brand:         l.brand,
+            model:         l.model,
+            variant:       l.variant || '',
+            year:          l.manufacturingYear,
+            category:      l.category,
+            fuel:          l.fuelType || '',
+            transmission:  l.transmission || '',
+            mileage:       l.kilometresDriven ? `${l.kilometresDriven.toLocaleString()} km` : '',
+            color:         l.colour || '',
+            location:      l.location?.display || l.location?.city || '',
+            price:         l.sellingPrice || 0,
+            pricePerDay:   l.rentalPrice || 0,
+            currency:      'INR',
+            minDays:       l.minimumRentalDuration || 1,
+            availability:  l.rentalAvailability || '',
+            description:   l.description || '',
+            features:      l.features || '',
+            images:        l.images || [],
+            postedAt:      l.createdAt,
+            // Rental-specific
+            rentalPriceUnit:  l.rentalPriceUnit || 'day',
+            securityDeposit:  l.securityDeposit || 0,
+            rentalTerms:      l.rentalTerms || '',
+            availableFrom:    l.availableFrom,
+            availableUntil:   l.availableUntil,
+            owner:            l.owner,
+          });
         } else {
-          // Fallback to mock data if API fails
-          setVehicle(getListingById(id));
+          setVehicle(null);
         }
       } catch (error) {
-        console.error('Failed to fetch listing from API, using mock data:', error);
-        setVehicle(getListingById(id));
+        console.error('Failed to fetch listing:', error);
+        setVehicle(null);
       } finally {
         setLoading(false);
       }
@@ -59,6 +86,15 @@ const VehicleDetailPage = () => {
       fetchListing();
     }
   }, [id]);
+
+  /* ── Loading state ── */
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
 
   /* ── Not found ── */
   if (!vehicle) {
@@ -79,28 +115,9 @@ const VehicleDetailPage = () => {
     );
   }
 
-  /* ── Loading state ── */
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
   const isRent = vehicle.listingType === 'rent';
   const backHref = isRent ? '/rent' : '/buy';
   const backLabel = isRent ? 'Rentals' : 'Vehicles for Sale';
-
-  /* Related listings: same category, different id, same type */
-  const related = ALL_LISTINGS
-    .filter(
-      (v) =>
-        v.id !== vehicle.id &&
-        v.listingType === vehicle.listingType &&
-        v.category === vehicle.category
-    )
-    .slice(0, 3);
 
   return (
     <>
@@ -178,16 +195,6 @@ const VehicleDetailPage = () => {
                   <RentalTermsCard vehicle={vehicle} />
                 </div>
               )}
-
-              {/* Demo notice */}
-              <div className="flex items-start gap-2.5 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                <Info className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                <p className="text-xs text-amber-800 leading-relaxed">
-                  <strong>Demonstration listing.</strong> This vehicle data is for UI showcase
-                  purposes only and does not represent a real available vehicle.
-                  Real listings will be published by owners in a future phase.
-                </p>
-              </div>
             </div>
 
             {/* ── RIGHT: price panel + enquiry ── */}
@@ -274,19 +281,6 @@ const VehicleDetailPage = () => {
             </div>
           </div>
 
-          {/* Related listings */}
-          {related.length > 0 && (
-            <div className="mt-14">
-              <h2 className="text-lg font-semibold text-neutral-900 mb-5">
-                More {vehicle.category} {isRent ? 'for Rent' : 'for Sale'}
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {related.map((v) => (
-                  <VehicleCard key={v.id} vehicle={v} variant={v.listingType} />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 

@@ -99,12 +99,9 @@ The platform follows an **admin-managed marketplace model**. Vehicle owners inde
 - Buy and Rent-specific filters.
 - Vehicle filtering by price and other specifications.
 - Search by city, town, village, and PIN code.
-- Nearby vehicle discovery.
-- Map integration.
+- Address-based vehicle discovery using the listing's display location, city, state, and PIN code.
 - Rental date availability filtering.
 - Sorting and pagination.
-- MongoDB geospatial search support.
-- Location-based vehicle discovery.
 
 ---
 
@@ -198,6 +195,8 @@ The platform follows an **admin-managed marketplace model**. Vehicle owners inde
 ## Project Status
 
 **Current Development Progress: Phase 9 Completed (based on the development prompts).**
+
+Vehicle listings store address fields only (display location, city, state, and PIN code); geographic coordinates and coordinate-based nearby search are not used. To remove coordinates and the geospatial index from existing MongoDB listing documents, back up the database and run `npm run migrate:remove-coordinates` from the `backend` directory.
 
 The project is being developed phase by phase. Each phase builds on the existing implementation, with the goal of completing the main VehicleHub marketplace before conducting comprehensive testing, bug fixing, and deployment.
 

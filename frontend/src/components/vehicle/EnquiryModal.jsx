@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
+import api from '@/services/api';
 
 const EMPTY_FORM = { name: '', email: '', phone: '', message: '' };
 
@@ -60,22 +61,16 @@ const EnquiryModal = ({ vehicle, isOpen, onClose }) => {
     
     setLoading(true);
     try {
-      const response = await fetch(`/api/v1/enquiries/vehicle/${id}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          phone: form.phone,
-          message: form.message,
-          preferredContactMethod: 'email',
-        }),
+      const response = await api.post(`/enquiries/vehicle/${id}`, {
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        message: form.message,
+        preferredContactMethod: 'email',
       });
-      
-      const data = await response.json();
-      
+
+      const data = response.data;
+
       if (data.success) {
         setSubmitted(true);
       } else {
@@ -83,7 +78,7 @@ const EnquiryModal = ({ vehicle, isOpen, onClose }) => {
       }
     } catch (error) {
       console.error('Failed to submit enquiry:', error);
-      setErrors({ submit: 'Failed to submit enquiry. Please try again.' });
+      setErrors({ submit: error.response?.data?.message || 'Failed to submit enquiry. Please try again.' });
     } finally {
       setLoading(false);
     }

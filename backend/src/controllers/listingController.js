@@ -20,7 +20,7 @@ const create = async (req, res, next) => {
     );
     res.status(201).json({
       success: true,
-      message: 'Listing submitted successfully. It will be reviewed by our team before going live.',
+      message: 'Listing published successfully. It is now live on the marketplace.',
       data:    { listing },
     });
   } catch (err) {
@@ -88,9 +88,7 @@ const update = async (req, res, next) => {
     );
     res.status(200).json({
       success: true,
-      message: listing.status === 'pending'
-        ? 'Listing updated. It has been returned to pending review due to material changes.'
-        : 'Listing updated successfully.',
+      message: 'Listing updated successfully.',
       data: { listing },
     });
   } catch (err) {

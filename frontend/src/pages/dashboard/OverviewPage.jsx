@@ -103,21 +103,21 @@ const OverviewPage = () => {
           value={stats?.approved}
           icon={CheckCircle2}
           colorClass="bg-green-50 text-green-600"
-          to="/dashboard/my-listings?status=approved"
+          to="/dashboard/my-listings"
         />
         <StatCard
-          label="Pending Review"
-          value={stats?.pending}
+          label="Sold"
+          value={stats?.sold}
           icon={Clock}
-          colorClass="bg-amber-50 text-amber-600"
-          to="/dashboard/my-listings?status=pending"
+          colorClass="bg-gray-50 text-gray-600"
+          to="/dashboard/my-listings?status=sold"
         />
         <StatCard
-          label="Rejected"
-          value={stats?.rejected}
+          label="Unavailable"
+          value={stats?.unavailable}
           icon={XCircle}
-          colorClass="bg-red-50 text-red-600"
-          to="/dashboard/my-listings?status=rejected"
+          colorClass="bg-orange-50 text-orange-600"
+          to="/dashboard/my-listings?status=unavailable"
         />
       </div>
 

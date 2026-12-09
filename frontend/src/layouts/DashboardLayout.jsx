@@ -2,17 +2,21 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, List, PlusCircle, MessageSquare,
-  User, LogOut, Menu, X, Car,
+  User, LogOut, Menu, Car, CalendarDays, Package,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/utils/cn';
+import AdminSidebar from '@/components/admin/AdminSidebar';
 
 const NAV = [
-  { label: 'Overview',       href: '/dashboard',                icon: LayoutDashboard  },
-  { label: 'My Listings',    href: '/dashboard/my-listings',    icon: List             },
-  { label: 'Add Vehicle',    href: '/dashboard/add-listing',    icon: PlusCircle       },
-  { label: 'My Enquiries',   href: '/dashboard/enquiries',      icon: MessageSquare    },
-  { label: 'Profile',        href: '/account',                  icon: User             },
+  { label: 'Overview',          href: '/dashboard',                     icon: LayoutDashboard },
+  { label: 'My Listings',       href: '/dashboard/my-listings',         icon: List            },
+  { label: 'Add Vehicle',       href: '/dashboard/add-listing',         icon: PlusCircle      },
+  { label: 'My Enquiries',      href: '/dashboard/my-enquiries',        icon: MessageSquare   },
+  { label: 'Owner Enquiries',   href: '/dashboard/owner-enquiries',     icon: MessageSquare   },
+  { label: 'Rental Requests',   href: '/dashboard/rental-requests',     icon: CalendarDays    },
+  { label: 'My Rentals',        href: '/dashboard/my-rental-requests',  icon: Package         },
+  { label: 'Profile',           href: '/account',                       icon: User            },
 ];
 
 const SidebarContent = ({ onLinkClick, logout, navigate }) => {
@@ -81,14 +85,17 @@ const SidebarContent = ({ onLinkClick, logout, navigate }) => {
 
 const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { logout } = useAuth();
-  const navigate   = useNavigate();
+  const { logout, isAdmin } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <div className="flex min-h-dvh bg-neutral-50">
       {/* ── Desktop sidebar (fixed) ───────────────────────────── */}
-      <aside className="hidden lg:flex flex-col w-56 flex-shrink-0 bg-white border-r border-neutral-200 fixed inset-y-0 left-0 z-30">
-        <SidebarContent logout={logout} navigate={navigate} />
+      <aside className="hidden lg:flex flex-col w-64 flex-shrink-0 bg-white border-r border-neutral-200 fixed inset-y-0 left-0 z-30">
+        {isAdmin
+          ? <AdminSidebar />
+          : <SidebarContent logout={logout} navigate={navigate} />
+        }
       </aside>
 
       {/* ── Mobile sidebar overlay ────────────────────────────── */}
@@ -100,17 +107,20 @@ const DashboardLayout = () => {
             aria-hidden="true"
           />
           <aside className="lg:hidden fixed inset-y-0 left-0 w-64 z-50 bg-white border-r border-neutral-200 flex flex-col shadow-xl">
-            <SidebarContent
-              onLinkClick={() => setSidebarOpen(false)}
-              logout={logout}
-              navigate={navigate}
-            />
+            {isAdmin
+              ? <AdminSidebar onLinkClick={() => setSidebarOpen(false)} />
+              : <SidebarContent
+                  onLinkClick={() => setSidebarOpen(false)}
+                  logout={logout}
+                  navigate={navigate}
+                />
+            }
           </aside>
         </>
       )}
 
       {/* ── Main content ──────────────────────────────────────── */}
-      <div className="flex-1 lg:ml-56 flex flex-col min-w-0">
+      <div className="flex-1 lg:ml-64 flex flex-col min-w-0">
         {/* Mobile top bar */}
         <div className="lg:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-neutral-200 sticky top-0 z-20">
           <button
@@ -123,7 +133,7 @@ const DashboardLayout = () => {
           <span className="font-bold text-sm text-neutral-900">
             Vehicle<span className="text-brand-600">Hub</span>
           </span>
-          <div className="w-9" /> {/* spacer */}
+          <div className="w-9" />
         </div>
 
         <main className="flex-1 p-5 md:p-8">

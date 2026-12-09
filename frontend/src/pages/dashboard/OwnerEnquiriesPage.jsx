@@ -267,17 +267,17 @@ const OwnerEnquiriesPage = () => {
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
+              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((pageNum) => (
                 <button
-                  key={p}
-                  onClick={() => setPagination(p => ({ ...p, page: p }))}
+                  key={pageNum}
+                  onClick={() => setPagination(p => ({ ...p, page: pageNum }))}
                   className={`w-8 h-8 text-sm rounded font-medium transition-colors ${
-                    p === pagination.page 
+                    pageNum === pagination.page 
                       ? 'bg-brand-600 text-white' 
                       : 'text-neutral-600 hover:bg-neutral-100'
                   }`}
                 >
-                  {p}
+                  {pageNum}
                 </button>
               ))}
               <button

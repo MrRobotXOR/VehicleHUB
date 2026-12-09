@@ -53,7 +53,7 @@ const createRentalRequest = async (requestData, customerUserId) => {
     throw err;
   }
 
-  if (!['pending', 'approved'].includes(listing.status)) {
+  if (listing.status !== 'approved') {
     const err = new Error('This listing is not available for rental');
     err.statusCode = 400;
     throw err;
@@ -205,7 +205,7 @@ const validateAndLockAvailability = async (listingId, startDate, endDate, rental
     throw err;
   }
 
-  if (!['pending', 'approved'].includes(listing.status)) {
+  if (!['approved'].includes(listing.status)) {
     const err = new Error('This listing is not available for rental');
     err.statusCode = 400;
     throw err;

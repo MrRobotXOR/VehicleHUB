@@ -7,8 +7,9 @@ const ListingDetailsPage = () => {
   const navigate = useNavigate();
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [showRejectModal, setShowRejectModal] = useState(false);
-  const [rejectionReason, setRejectionReason] = useState('');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletionReason, setDeletionReason] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -19,7 +20,6 @@ const ListingDetailsPage = () => {
     try {
       const response = await api.get(`/admin/listings/${id}`);
       const data = response.data;
-      
       if (data.success) {
         setListing(data.data.listing);
       }
@@ -31,54 +31,10 @@ const ListingDetailsPage = () => {
     }
   };
 
-  const handleApprove = async () => {
-    try {
-      const response = await api.patch(`/admin/listings/${id}/approve`);
-      const data = response.data;
-      
-      if (data.success) {
-        alert('Listing approved successfully');
-        navigate('/dashboard/admin/listings/pending');
-      } else {
-        setError(data.message || 'Failed to approve listing');
-      }
-    } catch (error) {
-      console.error('Failed to approve listing:', error);
-      setError(error.response?.data?.message || 'Failed to approve listing');
-    }
-  };
-
-  const handleReject = async () => {
-    if (!rejectionReason.trim()) {
-      alert('Please enter a rejection reason');
-      return;
-    }
-
-    try {
-      const response = await api.patch(`/admin/listings/${id}/reject`, {
-        rejectionReason: rejectionReason.trim(),
-      });
-      const data = response.data;
-      
-      if (data.success) {
-        alert('Listing rejected');
-        setShowRejectModal(false);
-        setRejectionReason('');
-        navigate('/dashboard/admin/listings/pending');
-      } else {
-        setError(data.message || 'Failed to reject listing');
-      }
-    } catch (error) {
-      console.error('Failed to reject listing:', error);
-      setError(error.response?.data?.message || 'Failed to reject listing');
-    }
-  };
-
   const handleMarkSold = async () => {
     try {
       const response = await api.patch(`/admin/listings/${id}/mark-sold`);
       const data = response.data;
-      
       if (data.success) {
         alert('Listing marked as sold');
         navigate('/dashboard/admin/listings/all');
@@ -95,7 +51,6 @@ const ListingDetailsPage = () => {
     try {
       const response = await api.patch(`/admin/listings/${id}/mark-unavailable`);
       const data = response.data;
-      
       if (data.success) {
         alert('Listing marked as unavailable');
         navigate('/dashboard/admin/listings/all');
@@ -109,21 +64,24 @@ const ListingDetailsPage = () => {
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this listing?')) return;
-
+    if (!deletionReason.trim()) {
+      setDeleteError('Please enter a reason for deleting this listing.');
+      return;
+    }
     try {
-      const response = await api.delete(`/admin/listings/${id}`);
+      const response = await api.delete(`/admin/listings/${id}`, {
+        data: { deletionReason: deletionReason.trim() },
+      });
       const data = response.data;
-      
       if (data.success) {
         alert('Listing deleted successfully');
         navigate('/dashboard/admin/listings/all');
       } else {
-        setError(data.message || 'Failed to delete listing');
+        setDeleteError(data.message || 'Failed to delete listing');
       }
     } catch (error) {
       console.error('Failed to delete listing:', error);
-      setError(error.response?.data?.message || 'Failed to delete listing');
+      setDeleteError(error.response?.data?.message || 'Failed to delete listing');
     }
   };
 
@@ -140,7 +98,7 @@ const ListingDetailsPage = () => {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <p className="text-red-600 text-lg mb-4">{error}</p>
-          <button 
+          <button
             onClick={() => navigate('/dashboard/admin/listings/all')}
             className="btn-primary"
           >
@@ -161,109 +119,98 @@ const ListingDetailsPage = () => {
 
   const formatPrice = () => {
     if (listing.listingType === 'sale') {
-      return listing.sellingPrice 
-        ? `₹${listing.sellingPrice.toLocaleString()}` 
-        : 'N/A';
-    } else {
-      return listing.rentalPrice 
-        ? `₹${listing.rentalPrice.toLocaleString()}/${listing.rentalPriceUnit || 'day'}` 
-        : 'N/A';
+      return listing.sellingPrice
+        ? `₹${listing.sellingPrice.toLocaleString()}`
+        : 'Price not set';
     }
+    return listing.rentalPrice
+      ? `₹${listing.rentalPrice.toLocaleString()}/${listing.rentalPriceUnit || 'day'}`
+      : 'Price not set';
   };
 
-  const getConditionColor = (condition) => {
-    const colors = {
-      'New': 'bg-green-100 text-green-800',
-      'Like New': 'bg-green-100 text-green-800',
-      'Good': 'bg-blue-100 text-blue-800',
-      'Fair': 'bg-yellow-100 text-yellow-800',
-      'Needs Work': 'bg-red-100 text-red-800',
+  const getStatusBadge = (status) => {
+    const styles = {
+      approved:    'bg-green-100 text-green-800',
+      sold:        'bg-gray-100 text-gray-800',
+      unavailable: 'bg-orange-100 text-orange-800',
     };
-    return colors[condition] || 'bg-gray-100 text-gray-800';
+    return (
+      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${styles[status] || 'bg-gray-100 text-gray-800'}`}>
+        {status.charAt(0).toUpperCase() + status.slice(1)}
+      </span>
+    );
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-6 flex justify-between items-center">
-          <button
-            onClick={() => navigate(-1)}
-            className="flex items-center text-gray-600 hover:text-gray-900"
-          >
-            <svg className="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Back
-          </button>
-          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-            listing.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-            listing.status === 'approved' ? 'bg-green-100 text-green-800' :
-            listing.status === 'rejected' ? 'bg-red-100 text-red-800' :
-            listing.status === 'sold' ? 'bg-gray-100 text-gray-800' : 'bg-gray-100 text-gray-800'
-          }`}>
-            {listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-          </span>
-        </div>
 
-        {/* Vehicle Images */}
-        {listing.images && listing.images.length > 0 && (
-          <div className="bg-white rounded-lg shadow p-4 mb-6">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {listing.images.map((img, idx) => (
-                <div key={idx} className="aspect-video rounded-lg overflow-hidden">
-                  <img 
-                    src={img.url} 
-                    alt={`Vehicle image ${idx + 1}`}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ))}
+        {/* Header */}
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <button
+              onClick={() => navigate('/dashboard/admin/listings/all')}
+              className="text-sm text-indigo-600 hover:text-indigo-500 mb-2 flex items-center"
+            >
+              ← Back to Listings
+            </button>
+            <h1 className="text-2xl font-bold text-gray-900">
+              {listing.manufacturingYear} {listing.brand} {listing.model}
+              {listing.variant && ` ${listing.variant}`}
+            </h1>
+            <div className="flex items-center gap-2 mt-1">
+              {getStatusBadge(listing.status)}
+              <span className="text-sm text-gray-500">
+                {listing.listingType === 'sale' ? 'For Sale' : 'For Rent'} · {listing.category}
+              </span>
             </div>
           </div>
-        )}
+          <div className="text-2xl font-bold text-gray-900">{formatPrice()}</div>
+        </div>
 
-        {/* Vehicle Details */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Details */}
+          {/* Main content */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-lg shadow p-6">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                {listing.brand} {listing.model} {listing.variant || ''}
-              </h1>
-              <p className="text-gray-500">{listing.manufacturingYear} • {listing.category} • {listing.listingType === 'sale' ? 'For Sale' : 'For Rent'}</p>
-              
-              <div className="mt-6 flex items-baseline">
-                <span className="text-4xl font-bold text-indigo-600">{formatPrice()}</span>
-              </div>
-            </div>
 
-            {/* Vehicle Specs */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Vehicle Specifications</h2>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Fuel Type</p>
-                  <p className="text-sm text-gray-900">{listing.fuelType}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Transmission</p>
-                  <p className="text-sm text-gray-900">{listing.transmission || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Kilometres Driven</p>
-                  <p className="text-sm text-gray-900">{listing.kilometresDriven ? `${listing.kilometresDriven.toLocaleString()} km` : 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Condition</p>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getConditionColor(listing.condition)}`}>
-                    {listing.condition}
-                  </span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Registration Number</p>
-                  <p className="text-sm text-gray-900">{listing.registrationNumber || 'N/A'}</p>
+            {/* Images */}
+            {listing.images && listing.images.length > 0 && (
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-xl font-semibold text-gray-900 mb-4">Images</h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {listing.images.map((img, idx) => (
+                    <img
+                      key={idx}
+                      src={img.url}
+                      alt={`${listing.brand} ${listing.model}`}
+                      className="w-full h-32 object-cover rounded-lg"
+                    />
+                  ))}
                 </div>
               </div>
+            )}
+
+            {/* Vehicle Details */}
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">Vehicle Details</h2>
+              <dl className="grid grid-cols-2 gap-4">
+                {[
+                  ['Brand', listing.brand],
+                  ['Model', listing.model],
+                  ['Variant', listing.variant || 'N/A'],
+                  ['Year', listing.manufacturingYear],
+                  ['Category', listing.category],
+                  ['Fuel Type', listing.fuelType || 'N/A'],
+                  ['Transmission', listing.transmission || 'N/A'],
+                  ['Kilometres Driven', listing.kilometresDriven ? `${listing.kilometresDriven.toLocaleString()} km` : 'N/A'],
+                  ['Drive Type', listing.driveType || 'N/A'],
+                  ['Colour', listing.colour || 'N/A'],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-sm font-medium text-gray-500">{label}</dt>
+                    <dd className="text-sm text-gray-900">{value}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
             {/* Description */}
@@ -285,26 +232,22 @@ const ListingDetailsPage = () => {
 
           {/* Sidebar */}
           <div className="space-y-6">
+
             {/* Owner Info */}
             <div className="bg-white rounded-lg shadow p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Owner Information</h2>
               <div className="space-y-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Name</p>
-                  <p className="text-sm text-gray-900">{listing.owner?.name || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Email</p>
-                  <p className="text-sm text-gray-900">{listing.owner?.email || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Mobile</p>
-                  <p className="text-sm text-gray-900">{listing.owner?.mobile || 'N/A'}</p>
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-500">Joined</p>
-                  <p className="text-sm text-gray-900">{listing.owner?.createdAt ? new Date(listing.owner.createdAt).toLocaleDateString() : 'N/A'}</p>
-                </div>
+                {[
+                  ['Name', listing.owner?.name],
+                  ['Email', listing.owner?.email],
+                  ['Mobile', listing.owner?.mobile],
+                  ['Joined', listing.owner?.createdAt ? new Date(listing.owner.createdAt).toLocaleDateString() : null],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <p className="text-sm font-medium text-gray-500">{label}</p>
+                    <p className="text-sm text-gray-900">{value || 'N/A'}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
@@ -323,40 +266,20 @@ const ListingDetailsPage = () => {
               <div className="bg-white rounded-lg shadow p-6">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4">Rental Details</h2>
                 <div className="space-y-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Rental Price</p>
-                    <p className="text-sm text-gray-900">
-                      {listing.rentalPrice ? `₹${listing.rentalPrice.toLocaleString()}/${listing.rentalPriceUnit || 'day'}` : 'N/A'}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Minimum Duration</p>
-                    <p className="text-sm text-gray-900">{listing.minimumRentalDuration || 1} {listing.minimumRentalDuration === 1 ? 'day' : 'days'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Security Deposit</p>
-                    <p className="text-sm text-gray-900">{listing.securityDeposit ? `₹${listing.securityDeposit.toLocaleString()}` : 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Drive Type</p>
-                    <p className="text-sm text-gray-900">{listing.driveType || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-500">Availability</p>
-                    <p className="text-sm text-gray-900">{listing.rentalAvailability || 'N/A'}</p>
-                  </div>
-                  {listing.availableFrom && (
-                    <div>
-                      <p className="text-sm font-medium text-gray-500">Available From</p>
-                      <p className="text-sm text-gray-900">{new Date(listing.availableFrom).toLocaleDateString()}</p>
+                  {[
+                    ['Rental Price', listing.rentalPrice ? `₹${listing.rentalPrice.toLocaleString()}/${listing.rentalPriceUnit || 'day'}` : null],
+                    ['Minimum Duration', `${listing.minimumRentalDuration || 1} day(s)`],
+                    ['Security Deposit', listing.securityDeposit ? `₹${listing.securityDeposit.toLocaleString()}` : null],
+                    ['Drive Type', listing.driveType],
+                    ['Availability', listing.rentalAvailability],
+                    ['Available From', listing.availableFrom ? new Date(listing.availableFrom).toLocaleDateString() : null],
+                    ['Available Until', listing.availableUntil ? new Date(listing.availableUntil).toLocaleDateString() : null],
+                  ].map(([label, value]) => value ? (
+                    <div key={label}>
+                      <p className="text-sm font-medium text-gray-500">{label}</p>
+                      <p className="text-sm text-gray-900">{value}</p>
                     </div>
-                  )}
-                  {listing.availableUntil && (
-                    <div>
-                      <p className="text-sm font-medium text-gray-500">Available Until</p>
-                      <p className="text-sm text-gray-900">{new Date(listing.availableUntil).toLocaleDateString()}</p>
-                    </div>
-                  )}
+                  ) : null)}
                   {listing.rentalTerms && (
                     <div className="pt-3">
                       <p className="text-sm font-medium text-gray-500">Rental Terms</p>
@@ -371,22 +294,6 @@ const ListingDetailsPage = () => {
             <div className="bg-white rounded-lg shadow p-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Actions</h2>
               <div className="space-y-3">
-                {listing.status === 'pending' && (
-                  <>
-                    <button
-                      onClick={handleApprove}
-                      className="w-full btn-primary py-3"
-                    >
-                      Approve Listing
-                    </button>
-                    <button
-                      onClick={() => setShowRejectModal(true)}
-                      className="w-full btn-danger py-3"
-                    >
-                      Reject Listing
-                    </button>
-                  </>
-                )}
                 {listing.status === 'approved' && (
                   <>
                     {listing.listingType === 'sale' && (
@@ -408,7 +315,7 @@ const ListingDetailsPage = () => {
                   </>
                 )}
                 <button
-                  onClick={handleDelete}
+                  onClick={() => { setShowDeleteModal(true); setDeleteError(''); setDeletionReason(''); }}
                   className="w-full btn-danger py-2"
                 >
                   Delete Listing
@@ -418,42 +325,49 @@ const ListingDetailsPage = () => {
           </div>
         </div>
 
-        {/* Reject Modal */}
-        {showRejectModal && (
-          <div className="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        {/* Delete Modal */}
+        {showDeleteModal && (
+          <div className="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="delete-modal-title" role="dialog" aria-modal="true">
             <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-              <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true" onClick={() => setShowRejectModal(false)}></div>
+              <div
+                className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+                aria-hidden="true"
+                onClick={() => setShowDeleteModal(false)}
+              ></div>
               <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
               <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
                 <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                  <h3 className="text-lg leading-6 font-medium text-gray-900 mb-4" id="modal-title">
-                    Reject Listing
+                  <h3 className="text-lg leading-6 font-medium text-gray-900 mb-4" id="delete-modal-title">
+                    Delete Listing
                   </h3>
-                  <div className="space-y-3">
-                    <p className="text-sm text-gray-700">
-                      Please provide a reason for rejecting this listing:
-                    </p>
-                    <textarea
-                      className="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                      rows="4"
-                      value={rejectionReason}
-                      onChange={(e) => setRejectionReason(e.target.value)}
-                      placeholder="Enter rejection reason..."
-                    ></textarea>
-                  </div>
+                  <p className="text-sm text-gray-700 mb-3">
+                    You are about to permanently delete{' '}
+                    <strong>{listing.manufacturingYear} {listing.brand} {listing.model}</strong>.
+                    Please provide a reason — this is logged for accountability.
+                  </p>
+                  <textarea
+                    className="block w-full rounded-md border-gray-300 shadow-sm focus:border-red-500 focus:ring-red-500 sm:text-sm"
+                    rows="4"
+                    value={deletionReason}
+                    onChange={(e) => { setDeletionReason(e.target.value); setDeleteError(''); }}
+                    placeholder="Enter reason for deletion..."
+                  ></textarea>
+                  {deleteError && (
+                    <p className="mt-2 text-sm text-red-600">{deleteError}</p>
+                  )}
                 </div>
                 <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
                   <button
                     type="button"
                     className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm"
-                    onClick={handleReject}
+                    onClick={handleDelete}
                   >
-                    Reject
+                    Delete Listing
                   </button>
                   <button
                     type="button"
                     className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                    onClick={() => setShowRejectModal(false)}
+                    onClick={() => setShowDeleteModal(false)}
                   >
                     Cancel
                   </button>

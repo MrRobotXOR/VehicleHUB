@@ -21,8 +21,8 @@ const searchBuyListings = async (req, res, next) => {
       listingType: 'sale',
     };
 
-    // Exclude sold, pending, and rejected listings
-    filter.status = { $nin: ['sold', 'pending', 'rejected'] };
+    // Exclude sold listings from buy results
+    filter.status = { $nin: ['sold'] };
 
     if (category && category !== 'all') filter.category = category;
     if (brand && brand !== 'all') filter.brand = brand;
@@ -129,8 +129,8 @@ const searchRentListings = async (req, res, next) => {
       listingType: 'rent',
     };
 
-    // Exclude sold, unavailable, pending, and rejected listings
-    filter.status = { $nin: ['sold', 'unavailable', 'pending', 'rejected'] };
+    // Exclude sold and unavailable listings from rent results
+    filter.status = { $nin: ['sold', 'unavailable'] };
 
     if (category && category !== 'all') filter.category = category;
     if (brand && brand !== 'all') filter.brand = brand;
@@ -205,126 +205,6 @@ const searchRentListings = async (req, res, next) => {
           state,
           city,
           pinCode,
-        },
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-};
-
-/**
- * Get nearby listings based on coordinates (optional radius).
- * Uses MongoDB's $near with 2dsphere index for actual distance calculation.
- * Returns 400 when coordinates are missing.
- */
-const getNearbyListings = async (req, res, next) => {
-  try {
-    const { page = 1, limit = 12, radius = 25, lat, lng } = req.query;
-    const radiusMeters = parseInt(radius, 10) * 1000; // Convert km to meters
-
-    // Validate required coordinates
-    if (!lat || !lng) {
-      return res.status(400).json({
-        success: false,
-        message: 'Nearby search requires both lat and lng coordinates',
-        error: 'missing_coordinates',
-        nearby: {
-          center: null,
-          radius: parseInt(radius, 10),
-        },
-      });
-    }
-
-    // Validate coordinate values
-    const latNum = parseFloat(lat);
-    const lngNum = parseFloat(lng);
-    
-    if (isNaN(latNum) || isNaN(lngNum)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid coordinate values',
-        error: 'invalid_coordinates',
-        nearby: {
-          center: null,
-          radius: parseInt(radius, 10),
-        },
-      });
-    }
-
-    if (latNum < -90 || latNum > 90) {
-      return res.status(400).json({
-        success: false,
-        message: 'Latitude must be between -90 and 90',
-        error: 'invalid_latitude',
-        nearby: {
-          center: null,
-          radius: parseInt(radius, 10),
-        },
-      });
-    }
-
-    if (lngNum < -180 || lngNum > 180) {
-      return res.status(400).json({
-        success: false,
-        message: 'Longitude must be between -180 and 180',
-        error: 'invalid_longitude',
-        nearby: {
-          center: null,
-          radius: parseInt(radius, 10),
-        },
-      });
-    }
-
-    const center = {
-      type: 'Point',
-      coordinates: [lngNum, latNum] // [longitude, latitude]
-    };
-
-    // For nearby search, we need listings with valid GeoJSON coordinates
-    const filter = {
-      status: { $ne: 'sold', $ne: 'unavailable' },
-      'location.coordinates': { $exists: true, $ne: null },
-      'location.coordinates.coordinates': { $size: 2 },
-      'location.coordinates.coordinates.0': { $type: 'number' },
-      'location.coordinates.coordinates.1': { $type: 'number' },
-    };
-
-    // Add radius filter if coordinates are valid
-    const withRadius = await Listing.find({
-      ...filter,
-      'location.coordinates': { $near: center, $maxDistance: radiusMeters }
-    })
-      .sort({ 'location.coordinates': 1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean();
-
-    // Check if there are any listings with coordinates in the database
-    const totalWithCoords = await Listing.countDocuments({
-      status: { $ne: 'sold', $ne: 'unavailable' },
-      'location.coordinates': { $exists: true, $ne: null },
-      'location.coordinates.coordinates': { $size: 2 },
-    });
-
-    const listings = withRadius.map(({ registrationNumber, ...rest }) => rest);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        listings,
-        pagination: {
-          total: listings.length,
-          page,
-          limit,
-          totalPages: Math.ceil(listings.length / limit),
-        },
-        nearby: {
-          center: { lat: latNum, lng: lngNum },
-          radius: parseInt(radius, 10),
-          radiusMeters: radiusMeters,
-          listingsWithCoordinates: totalWithCoords,
-          nearbyCount: listings.length,
         },
       },
     });
@@ -409,7 +289,6 @@ const getBrandsByCategory = async (req, res, next) => {
 module.exports = {
   searchBuyListings,
   searchRentListings,
-  getNearbyListings,
   getLocationSuggestions,
   getBrandsByCategory,
 };

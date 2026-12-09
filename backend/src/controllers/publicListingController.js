@@ -10,12 +10,13 @@ const {
  */
 const getSaleListings = async (req, res, next) => {
   try {
-    const { page = 1, limit = 12, category, q, sort } = req.query;
+    const { page = 1, limit = 12, category, q, location, sort } = req.query;
     const result = await getApprovedSaleListings({
       page:        parseInt(page, 10),
       limit:       parseInt(limit, 10),
       category,
       q,
+      location,
       sort,
     });
     res.status(200).json({ success: true, data: result });
@@ -30,12 +31,13 @@ const getSaleListings = async (req, res, next) => {
  */
 const getRentalListings = async (req, res, next) => {
   try {
-    const { page = 1, limit = 12, category, q, sort } = req.query;
+    const { page = 1, limit = 12, category, q, location, sort } = req.query;
     const result = await getApprovedRentalListings({
       page:        parseInt(page, 10),
       limit:       parseInt(limit, 10),
       category,
       q,
+      location,
       sort,
     });
     res.status(200).json({ success: true, data: result });

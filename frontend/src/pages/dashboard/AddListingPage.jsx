@@ -39,10 +39,9 @@ const AddListingPage = () => {
     return (
       <div className="max-w-lg mx-auto text-center py-16">
         <CheckCircle2 className="h-14 w-14 text-success mx-auto mb-4" strokeWidth={1.5} />
-        <h1 className="text-2xl font-bold text-neutral-900 mb-2">Listing Submitted!</h1>
+        <h1 className="text-2xl font-bold text-neutral-900 mb-2">Listing Published!</h1>
         <p className="text-neutral-500 text-sm leading-relaxed mb-6">
-          Your vehicle listing has been submitted successfully and is now pending review.
-          It will appear on the marketplace once approved by our admin team.
+          Your vehicle listing is now live on the marketplace and visible to other users.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
@@ -73,7 +72,7 @@ const AddListingPage = () => {
         </div>
         <h1 className="text-2xl font-bold text-neutral-900">List Your Vehicle</h1>
         <p className="text-sm text-neutral-500 mt-1">
-          Fill in the details below. Your listing will be reviewed by the VehicleHub team before going live.
+          Fill in the details below. Your listing will go live immediately on the marketplace.
         </p>
       </div>
 
@@ -81,7 +80,7 @@ const AddListingPage = () => {
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
         serverError={serverError}
-        submitLabel="Submit for Review"
+        submitLabel="Publish Listing"
       />
     </div>
   );

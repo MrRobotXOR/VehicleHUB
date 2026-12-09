@@ -128,7 +128,7 @@ const EditListingPage = () => {
           {listing.manufacturingYear} {listing.brand} {listing.model}
         </h1>
         <p className="text-sm text-neutral-500 mt-1">
-          Editing material fields (price, type, description) on an approved listing will return it to pending review.
+          Update your vehicle details. Changes go live immediately.
         </p>
       </div>
 

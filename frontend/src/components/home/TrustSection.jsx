@@ -32,7 +32,7 @@ const BENEFITS = [
   {
     icon:  ClipboardList,
     title: 'Easy Listing Process',
-    desc:  'Upload photos, describe your vehicle, set your price, and submit for review.',
+    desc:  'Upload photos, describe your vehicle, set your price, and go live instantly.',
     color: 'bg-purple-50 text-purple-600',
   },
 ];

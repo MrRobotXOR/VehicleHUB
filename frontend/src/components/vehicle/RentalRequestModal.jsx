@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, MessageSquare, CheckCircle2, AlertCircle, Calendar, Lock } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import api from '@/services/api';
 
 const EMPTY_FORM = { startDate: '', endDate: '', message: '', specialRequests: '' };
 
@@ -44,6 +46,7 @@ const validate = (form, vehicle) => {
 
 const RentalRequestModal = ({ vehicle, isOpen, onClose }) => {
   const { id, brand, model, variant, year, listingType, rentalPrice, rentalPriceUnit, minimumRentalDuration, securityDeposit, rentalTerms } = vehicle || {};
+  const navigate = useNavigate();
   
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
@@ -111,36 +114,26 @@ const RentalRequestModal = ({ vehicle, isOpen, onClose }) => {
     try {
       const token = localStorage.getItem('vh_token');
       if (!token) {
-        // Redirect to login if not authenticated
-        window.location.href = '/login?redirect=/rent';
+        navigate('/login');
         return;
       }
-      
-      const response = await fetch(`/api/v1/rental-requests`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          listingId: id,
-          startDate: form.startDate,
-          endDate: form.endDate,
-          message: form.message,
-          specialRequests: form.specialRequests,
-        }),
+
+      const response = await api.post('/rental-requests', {
+        listingId:       id,
+        startDate:       form.startDate,
+        endDate:         form.endDate,
+        message:         form.message,
+        specialRequests: form.specialRequests,
       });
-      
-      const data = await response.json();
-      
-      if (data.success) {
+
+      if (response.data.success) {
         setSubmitted(true);
       } else {
-        setErrors({ submit: data.message || 'Failed to submit rental request' });
+        setErrors({ submit: response.data.message || 'Failed to submit rental request' });
       }
     } catch (error) {
       console.error('Failed to submit rental request:', error);
-      setErrors({ submit: 'Failed to submit rental request. Please try again.' });
+      setErrors({ submit: error.response?.data?.message || 'Failed to submit rental request. Please try again.' });
     } finally {
       setLoading(false);
     }

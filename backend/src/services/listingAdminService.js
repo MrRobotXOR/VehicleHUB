@@ -3,6 +3,48 @@ const User = require('../models/User');
 const ActivityLog = require('../models/ActivityLog');
 
 /**
+ * Get all listings (any status) with pagination and filters.
+ */
+const getAllListings = async ({ page = 1, limit = 10, q, listingType, category, status } = {}) => {
+  const filter = {};
+
+  if (status && status !== 'all') filter.status = status;
+  if (listingType && listingType !== 'all') filter.listingType = listingType;
+  if (category && category !== 'all') filter.category = category;
+
+  if (q) {
+    const regex = new RegExp(q.trim(), 'i');
+    filter.$or = [
+      { brand: regex },
+      { model: regex },
+      { variant: regex },
+    ];
+  }
+
+  const skip  = (page - 1) * limit;
+  const total = await Listing.countDocuments(filter);
+
+  const docs = await Listing.find(filter)
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit)
+    .populate('owner', 'name email role isActive createdAt')
+    .lean();
+
+  const listings = docs.map(({ registrationNumber, ...rest }) => rest);
+
+  return {
+    listings,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+};
+
+/**
  * Get all pending listings with pagination and filters.
  */
 const getPendingListings = async ({ page = 1, limit = 10, q, listingType, category } = {}) => {
@@ -179,9 +221,9 @@ const getListingAdminDetails = async (listingId) => {
 };
 
 /**
- * Delete any listing (admin override).
+ * Delete any listing (admin override). Requires adminId and a deletion reason.
  */
-const deleteUserListing = async (listingId) => {
+const deleteUserListing = async (listingId, adminId, deletionReason) => {
   const listing = await Listing.findById(listingId);
 
   if (!listing) {
@@ -190,13 +232,13 @@ const deleteUserListing = async (listingId) => {
     throw err;
   }
 
-  // Log the activity
+  // Log the activity with the acting admin's ID and the deletion reason
   await ActivityLog.create({
-    admin: listing.approvedBy || listing.owner,
+    admin: adminId,
     action: 'listing_deleted',
     targetType: 'listing',
     targetId: listingId,
-    description: `Deleted listing: ${listing.brand} ${listing.model}`,
+    description: `Deleted listing: ${listing.brand} ${listing.model}. Reason: ${deletionReason}`,
   });
 
   // Optionally delete images from Cloudinary (best-effort, non-blocking)
@@ -479,6 +521,7 @@ const getActivityLogs = async ({ page = 1, limit = 10 } = {}) => {
 };
 
 module.exports = {
+  getAllListings,
   getPendingListings,
   getApprovedListings,
   approveListing,

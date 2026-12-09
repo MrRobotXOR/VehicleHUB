@@ -45,11 +45,14 @@ const ApprovedListingsPage = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this listing?')) return;
+    const reason = prompt('Please enter a reason for deleting this listing:');
+    if (!reason || !reason.trim()) return;
 
     try {
       const response = await fetch(`/api/v1/admin/listings/${id}`, {
         method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deletionReason: reason.trim() }),
       });
       
       const data = await response.json();

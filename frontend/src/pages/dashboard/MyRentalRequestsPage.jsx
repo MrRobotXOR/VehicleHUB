@@ -60,8 +60,7 @@ const MyRentalRequestsPage = () => {
       if (data.success) {
         setRequests(data.data.rentalRequests);
         setPagination(data.data.pagination);
-      }
-    } catch (error) {
+      }    } catch (error) {
       console.error('Failed to fetch rental requests:', error);
       setError(error.response?.data?.message || 'Failed to load rental requests');
     } finally {
@@ -71,20 +70,21 @@ const MyRentalRequestsPage = () => {
 
   const handleCancelRequest = async () => {
     try {
-      const response = await api.delete(`/rental-requests/${showCancelModal.id}/cancel`, {
+      const response = await api.delete(`/rental-requests/${showCancelModal._id}/cancel`, {
         data: { reason: cancelReason },
       });
       
       if (response.data.success) {
         setRequests(prev =>
           prev.map(r =>
-            r.id === showCancelModal.id
+            r._id === showCancelModal._id
               ? { ...r, status: 'cancelled' }
               : r
           )
         );
         setShowCancelModal(null);
         setCancelReason('');
+        setSelectedRequest(null);
         setError('');
       }
     } catch (error) {
@@ -243,8 +243,7 @@ const MyRentalRequestsPage = () => {
           {['pending', 'under_review', 'waiting_for_owner', 'waiting_for_customer', 'changes_requested', 'accepted_by_owner'].includes(selectedRequest.status) && (
             <div className="pt-4 border-t border-neutral-200">
               <button
-                onClick={() => setShowCancelModal({ id: selectedRequest.id })}
-                className="text-sm text-red-600 hover:text-red-800 font-medium"
+              onClick={() => setShowCancelModal({ _id: selectedRequest._id })}                className="text-sm text-red-600 hover:text-red-800 font-medium"
               >
                 Cancel Request
               </button>
@@ -262,7 +261,7 @@ const MyRentalRequestsPage = () => {
       ) : (
         <div className="space-y-4">
           {requests.map((request) => (
-            <div key={request.id} className="card">
+            <div key={request._id} className="card">
               <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 <div className="flex-shrink-0">
                   <div className="h-20 w-28 rounded bg-neutral-100 overflow-hidden">
@@ -322,17 +321,17 @@ const MyRentalRequestsPage = () => {
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
+              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((pageNum) => (
                 <button
-                  key={p}
-                  onClick={() => setPagination(p => ({ ...p, page: p }))}
+                  key={pageNum}
+                  onClick={() => setPagination(p => ({ ...p, page: pageNum }))}
                   className={`w-8 h-8 text-sm rounded font-medium transition-colors ${
-                    p === pagination.page 
+                    pageNum === pagination.page 
                       ? 'bg-brand-600 text-white' 
                       : 'text-neutral-600 hover:bg-neutral-100'
                   }`}
                 >
-                  {p}
+                  {pageNum}
                 </button>
               ))}
               <button

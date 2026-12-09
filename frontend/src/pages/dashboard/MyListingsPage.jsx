@@ -136,9 +136,6 @@ const MyListingsPage = () => {
             aria-label="Filter by status"
           >
             <option value="all">All Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="rejected">Rejected</option>
             <option value="sold">Sold</option>
             <option value="unavailable">Unavailable</option>
           </select>
@@ -249,11 +246,6 @@ const MyListingsPage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge status={listing.status} />
-                      {listing.status === 'rejected' && listing.rejectionReason && (
-                        <p className="text-2xs text-danger mt-0.5 max-w-[160px] truncate" title={listing.rejectionReason}>
-                          {listing.rejectionReason}
-                        </p>
-                      )}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">

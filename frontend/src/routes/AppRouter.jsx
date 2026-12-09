@@ -38,13 +38,7 @@ import AdminOverviewPage  from '@/pages/admin/AdminOverviewPage';
 import PendingListingsPage  from '@/pages/admin/PendingListingsPage';
 import ApprovedListingsPage  from '@/pages/admin/ApprovedListingsPage';
 import AllListingsPage  from '@/pages/admin/AllListingsPage';
-import UsersPage  from '@/pages/admin/UsersPage';
 import ListingDetailsPage  from '@/pages/admin/ListingDetailsPage';
-import SettingsPage  from '@/pages/admin/SettingsPage';
-import AdminEnquiriesPage  from '@/pages/admin/EnquiriesPage';
-import AdminEnquiryInboxPage  from '@/pages/admin/AdminEnquiryInboxPage';
-import AdminEnquiryDetailPage  from '@/pages/admin/AdminEnquiryDetailPage';
-import AdminRentalRequestsPage from '@/pages/admin/AdminRentalRequestsPage';
 
 /* 404 */
 import NotFoundPage       from '@/pages/NotFoundPage';
@@ -106,17 +100,11 @@ const router = createBrowserRouter([
         path: 'admin',
         element: <ProtectedAdminRoute />,
         children: [
-          { index: true,                       element: <AdminOverviewPage /> },
-          { path: 'listings/pending',          element: <PendingListingsPage /> },
-          { path: 'listings/approved',         element: <ApprovedListingsPage /> },
-          { path: 'listings/all',              element: <AllListingsPage /> },
-          { path: 'listings/:id',              element: <ListingDetailsPage /> },
-          { path: 'users',                     element: <UsersPage /> },
-          { path: 'enquiries/inbox',           element: <AdminEnquiryInboxPage /> },
-          { path: 'enquiries/:id',             element: <AdminEnquiryDetailPage /> },
-          { path: 'settings',                  element: <SettingsPage /> },
-          { path: 'enquiries',                 element: <EnquiriesPage /> },
-          { path: 'rental-requests',           element: <AdminRentalRequestsPage /> },
+          { index: true,                 element: <AdminOverviewPage />    },
+          { path: 'listings/pending',    element: <PendingListingsPage />  },
+          { path: 'listings/approved',   element: <ApprovedListingsPage /> },
+          { path: 'listings/all',        element: <AllListingsPage />      },
+          { path: 'listings/:id',        element: <ListingDetailsPage />   },
         ],
       },
     ],

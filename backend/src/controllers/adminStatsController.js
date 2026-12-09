@@ -16,16 +16,14 @@ const getStats = async (req, res, next) => {
     ]);
 
     const listingStats = {
-      total: 0,
-      pending: 0,
-      approved: 0,
-      rejected: 0,
-      sold: 0,
+      total:       0,
+      approved:    0,
+      sold:        0,
       unavailable: 0,
     };
 
     listingCounts.forEach(({ _id, count }) => {
-      listingStats[_id] = count;
+      if (listingStats[_id] !== undefined) listingStats[_id] = count;
       listingStats.total += count;
     });
 
@@ -41,11 +39,8 @@ const getStats = async (req, res, next) => {
       createdAt: { $gte: sevenDaysAgo },
     });
 
-    // Pending listings count
-    const pendingListings = await Listing.countDocuments({ status: 'pending' });
-
-    // Approved listings count
-    const approvedListings = await Listing.countDocuments({ status: 'approved' });
+    // Active (approved) listings count
+    const activeListings = await Listing.countDocuments({ status: 'approved' });
 
     res.status(200).json({
       success: true,
@@ -57,8 +52,7 @@ const getStats = async (req, res, next) => {
           admins: adminUsers,
         },
         recentListings,
-        pendingListings,
-        approvedListings,
+        activeListings,
       },
     });
   } catch (err) {

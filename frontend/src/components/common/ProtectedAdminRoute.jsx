@@ -1,16 +1,15 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 /**
  * ProtectedAdminRoute
  * ───────────────────
- * Only admins can access routes wrapped by this component.
+ * Layout route guard — only admins can access the nested routes.
  * Non-admins are redirected to /dashboard.
  */
-const ProtectedAdminRoute = ({ children }) => {
+const ProtectedAdminRoute = () => {
   const { isAuthenticated, isAdmin, authReady } = useAuth();
 
-  // Show loading indicator while auth state is being determined
   if (!authReady) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -19,12 +18,11 @@ const ProtectedAdminRoute = ({ children }) => {
     );
   }
 
-  // Redirect non-admin users to dashboard
   if (!isAuthenticated || !isAdmin) {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return children;
+  return <Outlet />;
 };
 
 export default ProtectedAdminRoute;

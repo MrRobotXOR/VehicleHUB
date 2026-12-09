@@ -30,6 +30,6 @@ router.post('/:id/reply', reply);
 
 // Owner routes
 router.get('/owner-enquiries', ownerEnquiries);
-router.post('/owner-enquiries/:id/owner-reply', ownerReply);
+router.post('/:id/owner-reply', ownerReply);
 
 module.exports = router;

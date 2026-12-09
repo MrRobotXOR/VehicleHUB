@@ -1,9 +1,11 @@
 const Listing = require('../models/Listing');
 
+const escapeRegex = (value) => String(value).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * Get approved sale listings for public viewing.
  */
-const getApprovedSaleListings = async ({ page = 1, limit = 12, category, q, sort } = {}) => {
+const getApprovedSaleListings = async ({ page = 1, limit = 12, category, q, location, sort } = {}) => {
   const filter = {
     status: 'approved',
     listingType: 'sale',
@@ -11,15 +13,26 @@ const getApprovedSaleListings = async ({ page = 1, limit = 12, category, q, sort
 
   if (category && category !== 'all') filter.category = category;
   
+  const searchConditions = [];
   if (q) {
-    const regex = new RegExp(q.trim(), 'i');
-    filter.$or = [
+    const regex = new RegExp(escapeRegex(q), 'i');
+    searchConditions.push({ $or: [
       { brand: regex },
       { model: regex },
       { variant: regex },
       { description: regex },
-    ];
+    ] });
   }
+  if (location) {
+    const regex = new RegExp(escapeRegex(location), 'i');
+    searchConditions.push({ $or: [
+      { 'location.display': regex },
+      { 'location.city': regex },
+      { 'location.state': regex },
+      { 'location.pinCode': regex },
+    ] });
+  }
+  if (searchConditions.length) filter.$and = searchConditions;
 
   const skip  = (page - 1) * limit;
   const total = await Listing.countDocuments(filter);
@@ -52,7 +65,7 @@ const getApprovedSaleListings = async ({ page = 1, limit = 12, category, q, sort
 /**
  * Get approved rental listings for public viewing.
  */
-const getApprovedRentalListings = async ({ page = 1, limit = 12, category, q, sort } = {}) => {
+const getApprovedRentalListings = async ({ page = 1, limit = 12, category, q, location, sort } = {}) => {
   const filter = {
     status: 'approved',
     listingType: 'rent',
@@ -60,15 +73,26 @@ const getApprovedRentalListings = async ({ page = 1, limit = 12, category, q, so
 
   if (category && category !== 'all') filter.category = category;
   
+  const searchConditions = [];
   if (q) {
-    const regex = new RegExp(q.trim(), 'i');
-    filter.$or = [
+    const regex = new RegExp(escapeRegex(q), 'i');
+    searchConditions.push({ $or: [
       { brand: regex },
       { model: regex },
       { variant: regex },
       { description: regex },
-    ];
+    ] });
   }
+  if (location) {
+    const regex = new RegExp(escapeRegex(location), 'i');
+    searchConditions.push({ $or: [
+      { 'location.display': regex },
+      { 'location.city': regex },
+      { 'location.state': regex },
+      { 'location.pinCode': regex },
+    ] });
+  }
+  if (searchConditions.length) filter.$and = searchConditions;
 
   const skip  = (page - 1) * limit;
   const total = await Listing.countDocuments(filter);

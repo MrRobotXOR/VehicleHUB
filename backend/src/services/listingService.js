@@ -35,7 +35,7 @@ const buildImageObjects = (files = [], existingImages = []) => {
 
 /**
  * Create a new listing.
- * Always starts with status = 'pending'.
+ * Listings go live immediately as 'approved' — no admin review required.
  */
 const createListing = async (ownerId, data, files = []) => {
   const images = buildImageObjects(files);
@@ -61,7 +61,7 @@ const createListing = async (ownerId, data, files = []) => {
     ...safeData,
     owner:  ownerId,
     images,
-    status: 'pending',
+    status: 'approved',
   });
 
   return listing.toPublicObject();
@@ -84,9 +84,7 @@ const getDashboardStats = async (ownerId) => {
 
   const stats = {
     total:       0,
-    pending:     0,
     approved:    0,
-    rejected:    0,
     sold:        0,
     unavailable: 0,
   };
@@ -161,15 +159,9 @@ const getMyListingById = async (ownerId, listingId) => {
 };
 
 /**
- * Update a listing. If material fields change on an approved listing,
- * reset status to 'pending' so the admin reviews again.
+ * Update a listing.
+ * Listings are always live; edits take effect immediately with no re-review.
  */
-const MATERIAL_FIELDS = [
-  'listingType', 'category', 'brand', 'model', 'variant',
-  'manufacturingYear', 'fuelType', 'transmission', 'sellingPrice',
-  'rentalPrice', 'rentalPriceUnit', 'description',
-];
-
 const updateListing = async (ownerId, listingId, data, files = []) => {
   const listing = await Listing.findById(listingId);
 
@@ -203,26 +195,13 @@ const updateListing = async (ownerId, listingId, data, files = []) => {
     else if (safeData[f] !== undefined) safeData[f] = Number(safeData[f]);
   });
 
-  // Check if any material field changed on an approved listing
-  const isMaterialChange = listing.status === 'approved' &&
-    MATERIAL_FIELDS.some(
-      (field) => safeData[field] !== undefined &&
-                 String(safeData[field]) !== String(listing[field] || '')
-    );
-
   // Handle new images if any
   if (files.length) {
     safeData.images = buildImageObjects(files, listing.images);
   }
 
-  // Apply update
+  // Apply update — status stays as-is (approved/sold/unavailable)
   Object.assign(listing, safeData);
-
-  // If material fields changed, return to pending so admin re-reviews
-  if (isMaterialChange) {
-    listing.status = 'pending';
-    listing.rejectionReason = '';
-  }
 
   await listing.save();
   return listing.toPublicObject();

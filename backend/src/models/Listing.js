@@ -3,13 +3,11 @@ const mongoose = require('mongoose');
 /**
  * Listing statuses
  * ─────────────────
- * pending    – awaiting admin review (default for new listings)
- * approved   – live on the marketplace
- * rejected   – admin declined; rejectionReason stored
+ * approved   – live on the marketplace (default for new listings)
  * sold       – sale listing marked sold by owner or admin
- * unavailable– rental listing taken offline by owner
+ * unavailable– rental listing taken offline by owner or admin
  */
-const LISTING_STATUSES = ['pending', 'approved', 'rejected', 'sold', 'unavailable'];
+const LISTING_STATUSES = ['approved', 'sold', 'unavailable'];
 
 const imageSchema = new mongoose.Schema(
   {
@@ -27,25 +25,7 @@ const locationSchema = new mongoose.Schema(
     pinCode:    { type: String, trim: true, default: '' },
     // display is the only field exposed publicly (never full address)
     display:    { type: String, trim: true, default: '' },
-    // GeoJSON Point for geospatial queries (optional - for advanced nearby search)
-    coordinates: {
-      type: {
-        type: String,
-        enum: ['Point'],
-        default: 'Point'
-      },
-      coordinates: {
-        type: [Number],
-        validate: {
-          validator: (coords) => {
-            return Array.isArray(coords) && coords.length === 2 &&
-                   coords[0] >= -180 && coords[0] <= 180 && // longitude
-                   coords[1] >= -90 && coords[1] <= 90;     // latitude
-          },
-          message: 'Coordinates must be [longitude, latitude] in valid ranges'
-        }
-      }
-    }
+    // Address-only location; no geographic coordinates are stored.
   },
   { _id: false }
 );
@@ -224,37 +204,12 @@ const listingSchema = new mongoose.Schema(
       default: '',
     },
 
-    /* ── Admin status ── */
+    /* ── Status ── */
     status: {
       type:    String,
       enum:    LISTING_STATUSES,
-      default: 'pending',
+      default: 'approved',
       index:   true,
-    },
-    rejectionReason: {
-      type:    String,
-      trim:    true,
-      default: '',
-    },
-
-    /* ── Admin approval metadata ── */
-    approvedAt: {
-      type:    Date,
-      default: null,
-    },
-    approvedBy: {
-      type:     mongoose.Schema.Types.ObjectId,
-      ref:      'User',
-      default:  null,
-    },
-    rejectedAt: {
-      type:    Date,
-      default: null,
-    },
-    rejectedBy: {
-      type:     mongoose.Schema.Types.ObjectId,
-      ref:      'User',
-      default:  null,
     },
   },
   {
@@ -272,11 +227,8 @@ listingSchema.index({ listingType: 1, status: 1, category: 1 });
 // Text search index for keyword search on brand, model, description
 listingSchema.index({ brand: 'text', model: 'text', variant: 'text', description: 'text' });
 
-// Geospatial index for location-based search
+// Address fields index for location-based search
 listingSchema.index({ 'location.state': 1, 'location.city': 1, 'location.pinCode': 1 });
-
-// Geospatial 2dsphere index for distance-based search (requires GeoJSON coordinates)
-listingSchema.index({ 'location.coordinates': '2dsphere' });
 
 // Rental-specific index
 listingSchema.index({ listingType: 'rent', status: 1, rentalPrice: 1, 'location.city': 1 });

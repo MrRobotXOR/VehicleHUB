@@ -1,95 +1,110 @@
-import { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Search, Loader2, AlertCircle, Map, List } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, AlertCircle } from 'lucide-react';
 
 import { BRANDS, CATEGORIES, FUEL_TYPES } from '@/data/listings';
-import useFilters      from '@/hooks/useFilters';
-import FilterPanel     from '@/components/listings/FilterPanel';
-import ActiveFilters   from '@/components/listings/ActiveFilters';
-import SortBar         from '@/components/listings/SortBar';
-import ListingsGrid    from '@/components/listings/ListingsGrid';
-import MapListView     from '@/components/listings/MapListView';
+import FilterPanel   from '@/components/listings/FilterPanel';
+import ActiveFilters from '@/components/listings/ActiveFilters';
+import ListingsGrid  from '@/components/listings/ListingsGrid';
 import api           from '@/services/api';
 
-// Transform backend response to frontend format
-const transformListing = (listing) => ({
-  id: listing._id,
-  listingType: listing.listingType,
-  brand: listing.brand,
-  model: listing.model,
-  variant: listing.variant || '',
-  year: listing.manufacturingYear,
-  category: listing.category,
-  fuel: listing.fuelType,
-  transmission: listing.transmission || '',
-  mileage: listing.kilometresDriven ? `${listing.kilometresDriven.toLocaleString()} km` : '',
-  color: '',
-  location: listing.location?.display || listing.location?.city || '',
-  price: listing.sellingPrice || 0,
-  pricePerDay: listing.rentalPrice || 0,
-  currency: 'USD',
-  minDays: listing.minimumRentalDuration || 1,
-  availability: listing.rentalAvailability || '',
-  rentalConditions: [],
-  description: listing.description || '',
-  specs: {},
-  images: listing.images || [],
-  postedAt: listing.createdAt,
+const transformListing = (l) => ({
+  id:            l._id,
+  listingType:   l.listingType,
+  brand:         l.brand,
+  model:         l.model,
+  variant:       l.variant || '',
+  year:          l.manufacturingYear,
+  category:      l.category,
+  fuel:          l.fuelType || '',
+  transmission:  l.transmission || '',
+  mileage:       l.kilometresDriven ? `${l.kilometresDriven.toLocaleString()} km` : '',
+  color:         l.colour || '',
+  location:      l.location?.display || l.location?.city || '',
+  price:         l.sellingPrice || 0,
+  pricePerDay:   l.rentalPrice || 0,
+  currency:      'INR',
+  images:        l.images || [],
+  postedAt:      l.createdAt,
 });
+
+const DEFAULT_FILTERS = {
+  q: '', category: '', brand: '', location: '',
+  fuel: '', transmission: '', yearMin: '', yearMax: '',
+  priceMin: '', priceMax: '',
+};
 
 const BuyPage = () => {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [viewMode, setViewMode] = useState('list'); // 'list' | 'map'
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  // Seed initial filter values from URL query params
-  const initial = {
+  const [listings, setListings]   = useState([]);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState('');
+  const [page, setPage]           = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [filters, setFilters]     = useState({
+    ...DEFAULT_FILTERS,
     q:        searchParams.get('q')        || '',
     category: searchParams.get('category') || '',
     location: searchParams.get('location') || '',
-  };
+  });
+  const [sortBy, setSortBy] = useState('latest');
+  const [keyword, setKeyword] = useState(searchParams.get('q') || '');
 
-  // Transform to use useFilters hook with API data
-  const {
-    filters, sortBy, page,
-    totalCount, totalPages, paginated,
-    hasActiveFilters, activeFilterList,
-    updateFilter, clearFilters,
-    setSortBy, setPage,
-  } = useFilters(listings, 'sale', initial);
+  const updateFilter = useCallback((key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
+    setPage(1);
+  }, []);
 
-  const [keyword, setKeyword] = useState(initial.q);
+  const clearFilters = useCallback(() => {
+    setFilters(DEFAULT_FILTERS);
+    setKeyword('');
+    setPage(1);
+    setSortBy('latest');
+  }, []);
+
+  const hasActiveFilters = Object.values(filters).some(v => v !== '');
+  const activeFilterList = Object.entries(filters)
+    .filter(([, v]) => v !== '')
+    .map(([k, v]) => ({ key: k, value: v }));
 
   useEffect(() => {
     fetchListings();
-  }, [page, filters]);
+  }, [page, filters, sortBy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchListings = async () => {
+    setLoading(true);
+    setError('');
     try {
-      const params = new URLSearchParams({
-        page,
-        limit: 9,
-        ...(filters.category && { category: filters.category }),
-        ...(filters.q && { q: filters.q }),
-        ...(sortBy === 'price_asc' && { sort: 'price-asc' }),
-        ...(sortBy === 'price_desc' && { sort: 'price-desc' }),
-      });
+      const sort = sortBy === 'price_asc' ? 'price_asc'
+                 : sortBy === 'price_desc' ? 'price_desc'
+                 : sortBy === 'year_desc'  ? 'year_desc'
+                 : undefined;
 
-      const response = await api.get(`/public/listings/sale?${params}`);
+      const params = new URLSearchParams({ page, limit: 9 });
+      if (filters.q)           params.set('q', filters.q);
+      if (filters.category)    params.set('category', filters.category);
+      if (filters.brand)       params.set('brand', filters.brand);
+      if (filters.location)    params.set('state', filters.location);
+      if (filters.fuel)        params.set('fuel', filters.fuel);
+      if (filters.transmission)params.set('transmission', filters.transmission);
+      if (filters.yearMin)     params.set('yearMin', filters.yearMin);
+      if (filters.yearMax)     params.set('yearMax', filters.yearMax);
+      if (filters.priceMin)    params.set('minPrice', filters.priceMin);
+      if (filters.priceMax)    params.set('maxPrice', filters.priceMax);
+      if (sort)                params.set('sort', sort);
+
+      const response = await api.get(`/search/buy?${params}`);
       const data = response.data;
 
       if (data.success) {
-        const transformed = data.data.listings.map(transformListing);
-        setListings(transformed);
-        // Update pagination from API
+        setListings(data.data.listings.map(transformListing));
+        setTotalCount(data.data.pagination.total);
+        setTotalPages(data.data.pagination.totalPages);
       }
-    } catch (error) {
-      console.error('Failed to fetch listings:', error);
-      setError(error.response?.data?.message || 'Failed to load listings');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load listings');
     } finally {
       setLoading(false);
     }
@@ -98,16 +113,7 @@ const BuyPage = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     updateFilter('q', keyword);
-    setPage(1);
   };
-
-  if (loading && listings.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-      </div>
-    );
-  }
 
   return (
     <div className="bg-neutral-50 min-h-screen">
@@ -117,11 +123,9 @@ const BuyPage = () => {
           <span className="section-label">Marketplace</span>
           <h1 className="text-2xl font-bold text-neutral-900 mb-1">Vehicles for Sale</h1>
           <p className="text-sm text-neutral-500 max-w-xl">
-            Browse owner-listed vehicles across all categories. All listings are reviewed
-            by VehicleHub before going live. Prices are set independently by each owner.
+            Browse owner-listed vehicles across all categories. Prices are set independently by each owner.
           </p>
 
-          {/* Keyword search bar */}
           <form onSubmit={handleSearch} className="flex gap-2 mt-5 max-w-lg">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400 pointer-events-none" />
@@ -131,12 +135,9 @@ const BuyPage = () => {
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="Search by brand, model or keyword…"
                 className="input pl-9"
-                aria-label="Search vehicles for sale"
               />
             </div>
-            <button type="submit" className="btn-primary">
-              Search
-            </button>
+            <button type="submit" className="btn-primary">Search</button>
           </form>
 
           {error && (
@@ -148,10 +149,8 @@ const BuyPage = () => {
         </div>
       </div>
 
-      {/* Content */}
       <div className="page-container py-8">
         <div className="flex gap-7">
-          {/* Filter panel (sidebar on desktop, drawer on mobile) */}
           <FilterPanel
             mode="sale"
             filters={filters}
@@ -159,63 +158,31 @@ const BuyPage = () => {
             clearFilters={clearFilters}
             hasActiveFilters={hasActiveFilters}
             brands={BRANDS}
-            categories={CATEGORIES.filter((c) =>
-              listings.some((v) => v.category === c)
-            )}
+            categories={CATEGORIES}
             fuelTypes={FUEL_TYPES}
             isOpen={mobileFiltersOpen}
             onClose={() => setMobileFiltersOpen(false)}
           />
 
-          {/* Listings area */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-4">
+            <div className="mb-4">
               <ActiveFilters
                 activeFilterList={activeFilterList}
                 updateFilter={updateFilter}
                 clearFilters={clearFilters}
               />
-
-              {/* View mode toggle */}
-              <div className="flex items-center gap-2 bg-white rounded-lg p-1 border border-neutral-200">
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                    viewMode === 'list'
-                      ? 'bg-brand-600 text-white'
-                      : 'text-neutral-600 hover:bg-neutral-100'
-                  }`}
-                >
-                  <List className="h-4 w-4" />
-                  <span className="hidden sm:inline">List</span>
-                </button>
-                <button
-                  onClick={() => setViewMode('map')}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                    viewMode === 'map'
-                      ? 'bg-brand-600 text-white'
-                      : 'text-neutral-600 hover:bg-neutral-100'
-                  }`}
-                >
-                  <Map className="h-4 w-4" />
-                  <span className="hidden sm:inline">Map</span>
-                </button>
-              </div>
             </div>
 
-            {viewMode === 'list' ? (
-              <ListingsGrid
-                listings={paginated}
-                mode="sale"
-                totalCount={totalCount}
-                page={page}
-                totalPages={totalPages}
-                setPage={setPage}
-                onClearFilters={clearFilters}
-              />
-            ) : (
-              <MapListView listings={paginated} />
-            )}
+            <ListingsGrid
+              listings={listings}
+              mode="sale"
+              totalCount={totalCount}
+              page={page}
+              totalPages={totalPages}
+              setPage={setPage}
+              onClearFilters={clearFilters}
+              loading={loading}
+            />
           </div>
         </div>
       </div>
